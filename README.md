@@ -52,24 +52,44 @@ Hệ thống được nạp sẵn dữ liệu mẫu thực tế và liên kết 
 
 ### Các bước thực hiện:
 
-1. **Điều hướng vào thư mục dự án**:
-   ```bash
-   cd university-lms
-   ```
+# 1. Khởi chạy Website (Local & Mạng LAN)
 
-2. **Cài đặt thư viện phụ thuộc (nếu chưa có)**:
-   ```bash
-   pip install flask werkzeug
-   ```
+cd F:\THCN_HTQLHT\university-lms
+python run.py
 
-3. **Khởi chạy ứng dụng**:
-   ```bash
-   python run.py
-   ```
-   *Khi chạy lần đầu, ứng dụng tự động kiểm tra, khởi tạo database `lms.db` và nạp toàn bộ cấu trúc dữ liệu nếu chưa có.*
+Truy cập trên máy cá nhân: http://127.0.0.1:5000
+Truy cập từ máy khác cùng Wi-Fi / LAN: http://<IP_LAN_cua_ban>:5000 (nếu máy khác không vào được qua LAN, chạy open_firewall_port5000.bat bằng quyền Administrator).
+Hoặc khởi chạy nhanh bằng script có sẵn:
 
-4. **Truy cập ứng dụng**:
-   Mở trình duyệt và truy cập: **[http://127.0.0.1:5000](http://127.0.0.1:5000)**
+cd F:\THCN_HTQLHT\university-lms
+.\start.bat
+# 2. Chạy kiểm thử tự động & kiểm tra mã nguồn
+
+(Trên Windows nên dùng python -m pytest để tránh lỗi không tìm thấy lệnh pytest trong PATH)
+
+cd F:\THCN_HTQLHT\university-lms
+# Kiểm tra phân tích tĩnh Python
+python -m pyflakes run.py wsgi.py app tests scripts
+# Chạy toàn bộ 22 test bảo mật & tính năng P1–P3 (trên CSDL tạm, không ảnh hưởng lms.db)
+python -m pytest -v
+
+Chạy các bộ kiểm thử nghiệp vụ & nghiệm thu Phase 1–7:
+
+cd F:\THCN_HTQLHT\university-lms
+python app/verify_system.py
+python app/test_full_suite.py
+python app/test_phase7_acceptance.py
+python scripts/test_student_login_live.py
+# 3. Lệnh vận hành bổ sung (Email, Backup, CSS, Docker)
+cd F:\THCN_HTQLHT\university-lms
+# Quét bài tập sắp hết hạn & gửi hàng đợi email
+python -m flask --app app process-email-queue
+# Sao lưu CSDL an toàn (giữ lại 14 bản gần nhất)
+python app/backup_recovery.py --retain 14
+# Biên dịch lại Tailwind CSS cục bộ sau khi sửa file HTML
+npm run build:css
+# Khởi chạy toàn bộ stack Production (khi máy đã cài Docker)
+docker compose up -d --build
 
 ---
 
