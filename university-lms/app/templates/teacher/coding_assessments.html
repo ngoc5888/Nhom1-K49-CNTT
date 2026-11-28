@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Quản lý Bài tập Lập trình - LMS Smart Learning{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold mb-2">
+                    <i class="fa-solid fa-code"></i>
+                    <span>Online Coding Assessment</span>
+                </div>
+                <h1 class="text-2xl font-black text-white tracking-tight">Bài tập Lập trình: {{ course.name }}</h1>
+                <p class="text-slate-400 text-sm mt-1">Quản lý bài toán lập trình, thiết lập bộ kiểm thử tự động (test cases) và chấm điểm Sandbox an toàn</p>
+            </div>
+
+            <button onclick="document.getElementById('createProblemModal').classList.remove('hidden')"
+                    class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-2 shadow-lg shadow-emerald-600/30">
+                <i class="fa-solid fa-plus"></i>
+                <span>Tạo bài tập code mới</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Problems List -->
+    <div class="space-y-4">
+        {% if not problems %}
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center text-slate-500 text-xs">
+            <i class="fa-solid fa-laptop-code text-4xl mb-3 text-slate-600"></i>
+            <p>Chưa có bài tập lập trình nào cho môn học này. Bấm <strong>"Tạo bài tập code mới"</strong> để thiết lập.</p>
+        </div>
+        {% else %}
+        {% for p in problems %}
+        <div class="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-6 shadow-xl transition">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold 
+                        {% if p.difficulty == 'EASY' %}bg-emerald-500/10 text-emerald-400 border border-emerald-500/20
+                        {% elif p.difficulty == 'HARD' %}bg-rose-500/10 text-rose-400 border border-rose-500/20
+                        {% else %}bg-indigo-500/10 text-indigo-400 border border-indigo-500/20{% endif %}">
+                        Độ khó: {{ p.difficulty }}
+                    </span>
+                    <span class="text-[10px] font-bold text-slate-400 bg-slate-800 px-2 py-0.5 rounded border border-slate-700">
+                        <i class="fa-brands fa-python mr-1"></i> {{ p.language|upper }}
+                    </span>
+                    <span class="text-[10px] text-slate-400 bg-slate-800 px-2 py-0.5 rounded">
+                        Giới hạn: {{ p.time_limit_seconds }}s / {{ p.memory_limit_mb }}MB
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-3 text-xs text-slate-400">
+                    <span><strong>{{ p.test_case_count }}</strong> test cases</span>
+                    <span><strong>{{ p.submission_count }}</strong> lượt nộp</span>
+                </div>
+            </div>
+
+            <h3 class="text-base font-bold text-white mb-2">{{ p.title }}</h3>
+            <div class="text-xs text-slate-400 whitespace-pre-line leading-relaxed mb-4 bg-slate-800/40 p-4 rounded-xl border border-slate-800 max-h-40 overflow-y-auto">
+                {{ p.description }}
+            </div>
+
+            {% if p.starter_code %}
+            <div>
+                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Mã nguồn khởi tạo (Starter Code):</span>
+                <pre class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs font-mono text-emerald-400 overflow-x-auto">{{ p.starter_code }}</pre>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal: Tạo bài tập lập trình mới -->
+<div id="createProblemModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-code text-emerald-400"></i>
+                <span>Tạo bài tập lập trình mới</span>
+            </h3>
+            <button onclick="document.getElementById('createProblemModal').classList.add('hidden')" class="text-slate-400 hover:text-white">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form method="POST" action="{{ url_for('teacher_bp.create_coding_problem_endpoint', course_id=course.id) }}" class="space-y-4">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Tiêu đề bài toán</label>
+                <input type="text" name="title" required placeholder="Ví dụ: Tìm phần tử lớn thứ nhì trong mảng..."
+                       class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs">
+            </div>
+
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Độ khó</label>
+                    <select name="difficulty" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs">
+                        <option value="EASY">Dễ (EASY)</option>
+                        <option value="MEDIUM" selected>Trung bình (MEDIUM)</option>
+                        <option value="HARD">Khó (HARD)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Ngôn ngữ</label>
+                    <select name="language" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs">
+                        <option value="python" selected>Python 3</option>
+                        <option value="cpp">C++ (Mock/Standard)</option>
+                        <option value="java">Java (Standard)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Giới hạn thời gian (s)</label>
+                    <input type="number" name="time_limit_seconds" value="2.0" step="0.5" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Mô tả bài toán (Yêu cầu, Input, Output)</label>
+                <textarea name="description" required rows="4" placeholder="Nhập đề bài chi tiết..."
+                          class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl p-3 text-xs leading-relaxed"></textarea>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Mã nguồn mẫu / Starter code</label>
+                <textarea name="starter_code" rows="3" placeholder="# Viết code khởi tạo cho sinh viên..."
+                          class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl p-3 text-xs font-mono"></textarea>
+            </div>
+
+            <!-- Test Cases Input -->
+            <div class="space-y-3 pt-2 border-t border-slate-800">
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Bộ Test Cases mẫu</label>
+                <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-800 space-y-2">
+                    <span class="text-[11px] font-bold text-white block">Test Case 1 (Công khai)</span>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" name="input_1" placeholder="Đầu vào (Input)" class="bg-slate-900 border border-slate-700 text-white rounded-lg p-2 text-xs">
+                        <input type="text" name="output_1" placeholder="Kết quả mong đợi (Output)" class="bg-slate-900 border border-slate-700 text-white rounded-lg p-2 text-xs">
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-800 space-y-2">
+                    <span class="text-[11px] font-bold text-amber-400 block">Test Case 2 (Ẩn / Chấm bí mật)</span>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" name="input_2" placeholder="Đầu vào ẩn (Input)" class="bg-slate-900 border border-slate-700 text-white rounded-lg p-2 text-xs">
+                        <input type="text" name="output_2" placeholder="Kết quả mong đợi ẩn (Output)" class="bg-slate-900 border border-slate-700 text-white rounded-lg p-2 text-xs">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
+                <button type="button" onclick="document.getElementById('createProblemModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs">Hủy</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md">Tạo bài toán</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

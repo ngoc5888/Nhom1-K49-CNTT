@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}Làm bài: {{ problem.title }} - LMS Smart Learning{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Top Action Bar -->
+    <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+            <a href="{{ url_for('student_bp.coding_assessments_list') }}" class="text-slate-400 hover:text-white text-xs font-semibold flex items-center gap-1 transition">
+                <i class="fa-solid fa-arrow-left"></i>
+                <span>Danh sách bài tập</span>
+            </a>
+            <span class="text-slate-600">/</span>
+            <span class="text-xs font-bold text-emerald-400">{{ problem.course_code }}</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-400">Giới hạn thời gian: {{ problem.time_limit_seconds }}s</span>
+            <span class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                {{ problem.difficulty }}
+            </span>
+        </div>
+    </div>
+
+    <!-- Workspace Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Column: Problem Details & History (5 cols) -->
+        <div class="lg:col-span-5 space-y-6">
+            <!-- Problem Description Card -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+                <h1 class="text-xl font-black text-white">{{ problem.title }}</h1>
+                <div class="text-xs text-slate-300 leading-relaxed whitespace-pre-line bg-slate-800/40 p-4 rounded-xl border border-slate-800">
+                    {{ problem.description }}
+                </div>
+
+                <!-- Sample Test Cases -->
+                <div>
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Ví dụ / Test Case công khai:</h3>
+                    <div class="space-y-2">
+                        {% for tc in problem.test_cases %}
+                        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs font-mono space-y-1">
+                            <div><span class="text-slate-500">Input:</span> <span class="text-white">{{ tc.input_data or '(trống)' }}</span></div>
+                            <div><span class="text-slate-500">Output:</span> <span class="text-emerald-400">{{ tc.expected_output }}</span></div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submission History Card -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                <h3 class="text-xs font-bold text-white uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-slate-400"></i>
+                    <span>Lịch sử nộp bài</span>
+                </h3>
+
+                {% if not submissions %}
+                <p class="text-xs text-slate-500 text-center py-4">Chưa có lượt nộp bài nào.</p>
+                {% else %}
+                <div class="space-y-2 max-h-60 overflow-y-auto">
+                    {% for s in submissions %}
+                    <div class="bg-slate-800/50 p-3 rounded-xl border border-slate-800 text-xs flex items-center justify-between">
+                        <div>
+                            <span class="font-bold {% if s.status == 'PASSED' %}text-emerald-400{% else %}text-rose-400{% endif %}">
+                                {{ s.status }}
+                            </span>
+                            <span class="text-[10px] text-slate-400 block">{{ s.submitted_at[:16] }} ({{ s.execution_time_ms }}ms)</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="font-bold text-white">{{ s.score }}/10</span>
+                            <span class="text-[10px] text-slate-400 block">{{ s.passed_count }}/{{ s.total_cases }} cases</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Right Column: Code Editor & Console (7 cols) -->
+        <div class="lg:col-span-7 space-y-4 flex flex-col">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl flex-1 flex flex-col">
+                <!-- Editor Top Bar -->
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
+                    <div class="flex items-center gap-2 text-xs font-bold text-slate-300">
+                        <i class="fa-brands fa-python text-emerald-400"></i>
+                        <span>Python 3 Sandbox</span>
+                    </div>
+                    <button onclick="submitCode()" id="submitCodeBtn"
+                            class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center gap-2 shadow-lg shadow-emerald-600/30">
+                        <i class="fa-solid fa-play" id="playIcon"></i>
+                        <span id="submitBtnText">Chạy & Nộp bài</span>
+                    </button>
+                </div>
+
+                <!-- Code Editor Textarea -->
+                <textarea id="codeEditor" rows="18" spellcheck="false"
+                          class="w-full bg-slate-950 border border-slate-800 text-emerald-300 font-mono text-xs sm:text-sm p-4 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none resize-none leading-relaxed">{{ problem.starter_code }}</textarea>
+
+                <!-- Execution Console Box -->
+                <div class="mt-4 pt-3 border-t border-slate-800">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-400 mb-2">
+                        <span>Console Output / Kết quả kiểm thử:</span>
+                        <span id="execStats" class="text-emerald-400"></span>
+                    </div>
+                    <div id="consoleBox" class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs font-mono min-h-[100px] text-slate-400 whitespace-pre-wrap">
+Nhấn "Chạy & Nộp bài" để thực thi mã nguồn trong môi trường Sandbox bảo mật...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+var currentProblemId = {{ problem.id }};
+
+function submitCode() {
+    var code = document.getElementById('codeEditor').value;
+    var btn = document.getElementById('submitCodeBtn');
+    var btnText = document.getElementById('submitBtnText');
+    var playIcon = document.getElementById('playIcon');
+    var consoleBox = document.getElementById('consoleBox');
+    var execStats = document.getElementById('execStats');
+
+    btn.disabled = true;
+    btnText.innerText = "Đang chạy test cases...";
+    playIcon.className = "fa-solid fa-spinner fa-spin";
+    consoleBox.className = "bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs font-mono min-h-[100px] text-slate-300 whitespace-pre-wrap";
+    consoleBox.innerText = "Đang nạp bộ test cases và thực thi trong Sandbox...";
+
+    fetch('/student/coding-assessments/' + currentProblemId + '/submit', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({code: code, language: 'python'})
+    })
+    .then(r => r.json())
+    .then(data => {
+        btn.disabled = false;
+        btnText.innerText = "Chạy & Nộp bài";
+        playIcon.className = "fa-solid fa-play";
+
+        if (data.status === 'SECURITY_ERROR') {
+            consoleBox.className = "bg-rose-950/40 p-4 rounded-xl border border-rose-500/40 text-xs font-mono min-h-[100px] text-rose-300 whitespace-pre-wrap";
+            consoleBox.innerText = "⚠️ LỖI BẢO MẬT:\n" + data.compiler_output;
+            execStats.innerText = "Vi phạm chính sách an toàn";
+            return;
+        }
+
+        execStats.innerText = "Thời gian: " + data.execution_time_ms + "ms | Điểm: " + data.score + "/10";
+
+        var out = "TRẠNG THÁI: " + data.status + "\n";
+        out += "VƯỢT QUA: " + data.passed_count + " / " + data.total_cases + " test cases\n\n";
+
+        if (data.case_results && data.case_results.length > 0) {
+            data.case_results.forEach(function(c) {
+                var symbol = c.passed ? "✅ [PASSED]" : "❌ [" + c.status + "]";
+                out += symbol + " Test Case #" + c.case_num + " (" + c.time_ms + "ms): " + c.actual + "\n";
+            });
+        }
+
+        if (data.status === 'PASSED') {
+            consoleBox.className = "bg-emerald-950/40 p-4 rounded-xl border border-emerald-500/40 text-xs font-mono min-h-[100px] text-emerald-300 whitespace-pre-wrap";
+        } else {
+            consoleBox.className = "bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs font-mono min-h-[100px] text-amber-300 whitespace-pre-wrap";
+        }
+        consoleBox.innerText = out;
+    })
+    .catch(err => {
+        btn.disabled = false;
+        btnText.innerText = "Chạy & Nộp bài";
+        playIcon.className = "fa-solid fa-play";
+        consoleBox.innerText = "Lỗi kết nối khi gửi mã nguồn.";
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Học liệu tương tác - {{ material.title }}{% endblock %}
+{% block header_title %}Trình học Tương tác & Theo dõi Tiến độ{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <span class="px-2.5 py-0.5 rounded bg-purple-100 text-purple-700 text-xs font-bold uppercase">{{ material.content_type or material.file_type }}</span>
+                <h1 class="text-xl font-bold text-slate-900 mt-1">{{ material.title }}</h1>
+                <p class="text-xs text-slate-500">{{ material.course_code }} - {{ material.course_name }}</p>
+            </div>
+            <div class="text-right">
+                <div class="text-xs text-slate-500 font-semibold">Tiến độ hoàn thành</div>
+                <div id="progressBadge" class="text-2xl font-black {{ 'text-emerald-600' if progress and progress.completed else 'text-indigo-600' }}">
+                    {{ (progress.progress_pct if progress else 0)|round(0)|int }}%
+                </div>
+            </div>
+        </div>
+
+        <p class="text-sm text-slate-700">{{ material.description or 'Tài liệu bài giảng tương tác.' }}</p>
+
+        {% if material.content_type == 'h5p' or material.h5p_embed_url %}
+        <div class="rounded-xl overflow-hidden border border-slate-200 bg-slate-950 p-4 space-y-3">
+            {% if material.h5p_embed_url %}
+            <iframe src="{{ material.h5p_embed_url }}" class="w-full h-96 rounded-lg bg-white" title="Nội dung H5P tương tác" allowfullscreen></iframe>
+            {% else %}
+            <p class="text-xs text-slate-300">Hoạt động tương tác H5P tích hợp câu hỏi kiểm tra nhanh ngay trong bài học.</p>
+            {% endif %}
+        </div>
+        {% elif material.content_type == 'video' or material.file_type == 'Video' %}
+        <div class="rounded-xl overflow-hidden border border-slate-200 bg-slate-950 p-4 space-y-3 text-white">
+            {% if material.file_path and (material.file_path.endswith('.mp4') or material.file_path.endswith('.webm')) %}
+            <video id="lessonVideo" controls class="w-full rounded-lg max-h-96" src="{{ url_for('common_bp.download_material', material_id=material.id) }}"></video>
+            {% else %}
+            <p class="text-xs text-slate-300">Trình phát bài giảng Video học phần (hỗ trợ lưu vị trí xem và phần trăm hoàn thành).</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <label for="manualPct" class="text-xs font-bold text-slate-700">Cập nhật % hoàn thành:</label>
+                <input id="manualPct" type="range" min="0" max="100" step="10" value="{{ (progress.progress_pct if progress else 0)|int }}" class="w-40">
+                <span id="manualPctLabel" class="text-xs font-mono font-bold text-indigo-700">{{ (progress.progress_pct if progress else 0)|int }}%</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="submitMaterialProgress(document.getElementById('manualPct').value, 0, null)" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
+                    Lưu tiến độ
+                </button>
+                <button type="button" onclick="submitMaterialProgress(100, 120, 10)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                    <i class="fa-solid fa-check-double mr-1"></i> Đánh dấu Hoàn thành 100%
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const pctInput = document.getElementById('manualPct');
+const pctLabel = document.getElementById('manualPctLabel');
+if (pctInput) {
+    pctInput.addEventListener('input', () => { pctLabel.textContent = pctInput.value + '%'; });
+}
+const videoEl = document.getElementById('lessonVideo');
+if (videoEl) {
+    videoEl.addEventListener('timeupdate', () => {
+        if (videoEl.duration > 0) {
+            const pct = Math.min(100, Math.round((videoEl.currentTime / videoEl.duration) * 100));
+            if (pct % 15 === 0) submitMaterialProgress(pct, Math.round(videoEl.currentTime), null);
+        }
+    });
+}
+async function submitMaterialProgress(pct, videoPos, h5pScore) {
+    const payload = { progress_pct: Number(pct), video_position_sec: Number(videoPos || 0) };
+    if (h5pScore !== null) { payload.h5p_score = h5pScore; payload.h5p_max_score = 10; }
+    const res = await fetch("{{ url_for('student_bp.update_material_progress_endpoint', material_id=material.id) }}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.success) {
+        document.getElementById('progressBadge').textContent = Math.round(data.progress_pct) + '%';
+        if (data.completed) document.getElementById('progressBadge').className = 'text-2xl font-black text-emerald-600';
+    }
+}
+</script>
+{% endblock %}

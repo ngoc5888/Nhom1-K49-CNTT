@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Phòng học Trực tuyến - {{ course.name }}{% endblock %}
+{% block header_title %}Phòng học Trực tuyến & Điểm danh Tự động{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <span class="px-2.5 py-0.5 rounded bg-sky-100 text-sky-700 text-xs font-bold">{{ course.code }}</span>
+        <h1 class="text-xl font-bold text-slate-900 mt-1">Lịch Phòng học Trực tuyến (Jitsi / BigBlueButton)</h1>
+        <p class="text-xs text-slate-500 mt-0.5">Khi bạn nhấn Tham gia buổi học, hệ thống tự động ghi nhận điểm danh vào báo cáo giảng viên.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {% for s in sessions %}
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+                <span class="px-2.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[11px] font-bold uppercase">{{ s.provider }}</span>
+                {% if s.my_attendance_status == 'present' %}
+                <span class="px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[11px] font-bold">Đã điểm danh</span>
+                {% else %}
+                <span class="px-2.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-bold">Chưa tham gia</span>
+                {% endif %}
+            </div>
+            <h2 class="font-bold text-slate-900 text-base">{{ s.title }}</h2>
+            <div class="text-xs text-slate-600 font-mono space-y-1">
+                <p>Thời gian: {{ s.scheduled_at }}</p>
+                <p>Thời lượng: {{ s.duration_minutes }} phút</p>
+                <p class="truncate">Link phòng: {{ s.meeting_url }}</p>
+            </div>
+            <form method="POST" action="{{ url_for('student_bp.join_live_session_endpoint', session_id=s.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition">
+                    <i class="fa-solid fa-video mr-1"></i> Tham gia & Điểm danh tự động
+                </button>
+            </form>
+        </div>
+        {% else %}
+        <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+            Chưa có buổi học trực tuyến nào được tạo cho lớp này.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

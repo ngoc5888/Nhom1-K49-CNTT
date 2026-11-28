@@ -1,0 +1,224 @@
+{% extends 'base.html' %}
+
+{% block title %}Quản Lý AI Gateway & Usage - Quản Trị Viên{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header Section -->
+    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-indigo-600 font-semibold text-sm">
+                <i class="fa-solid fa-cloud-bolt text-indigo-500"></i>
+                <span>AI GATEWAY & COST MANAGEMENT</span>
+            </div>
+            <h1 class="text-2xl font-bold text-slate-800 mt-1">Giám Sát & Quản Trị Dịch Vụ AI</h1>
+            <p class="text-slate-500 text-sm mt-0.5">Quản lý API Key, phân bổ hạn mức token, kiểm soát chi phí và nhật ký truy cập AI toàn hệ thống</p>
+        </div>
+
+        <div>
+            {% if stats.settings.enabled and stats.settings.api_key %}
+            <span class="px-4 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl font-bold text-xs inline-flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                AI GATEWAY ONLINE ({{ stats.settings.model }})
+            </span>
+            {% else %}
+            <span class="px-4 py-2 bg-slate-100 text-slate-600 border border-slate-200 rounded-xl font-bold text-xs inline-flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                AI GATEWAY OFFLINE (Chưa cấu hình API Key)
+            </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 4 KPI Stat Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <span class="text-xs text-slate-500 font-medium">Tổng lượt gọi AI</span>
+            <div class="text-3xl font-bold text-slate-800 mt-1">{{ stats.total_calls }}</div>
+            <span class="text-[11px] text-emerald-600 font-medium">{{ stats.success_calls }} thành công</span>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <span class="text-xs text-slate-500 font-medium">Tổng lượng Token</span>
+            <div class="text-3xl font-bold text-indigo-600 mt-1">{{ "{:,}".format(stats.total_tokens) }}</div>
+            <span class="text-[11px] text-slate-400">Đơn vị tokens</span>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <span class="text-xs text-slate-500 font-medium">Chi phí ước tính</span>
+            <div class="text-3xl font-bold text-emerald-600 mt-1">${{ stats.est_cost_usd }}</div>
+            <span class="text-[11px] text-slate-400">USD (Gemini Flash Pricing)</span>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <span class="text-xs text-slate-500 font-medium">Người dùng trải nghiệm</span>
+            <div class="text-3xl font-bold text-pink-600 mt-1">{{ stats.total_users }}</div>
+            <span class="text-[11px] text-slate-400">Giảng viên & Sinh viên</span>
+        </div>
+    </div>
+
+    <!-- Configuration Panel -->
+    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="font-bold text-slate-800 text-base mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
+            <i class="fa-solid fa-key text-amber-500"></i>
+            Cấu Hình Kết Nối AI Gateway (Google Gemini API)
+        </h2>
+
+        <form method="POST" action="{{ url_for('admin_bp.ai_usage_config') }}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div>
+                <label class="block font-semibold text-slate-700 mb-1">Trạng thái hoạt động:</label>
+                <select name="ai_api_enabled" class="w-full rounded-xl border border-slate-300 p-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <option value="1" {% if stats.settings.enabled %}selected{% endif %}>Bật AI (Kích hoạt toàn hệ thống)</option>
+                    <option value="0" {% if not stats.settings.enabled %}selected{% endif %}>Tắt AI (Chế độ ngoại tuyến an toàn)</option>
+                </select>
+            </div>
+
+            <div class="lg:col-span-2">
+                <label class="block font-semibold text-slate-700 mb-1">Google Gemini API Key:</label>
+                <div class="relative">
+                    <input type="password" name="ai_api_key" id="apiKeyInput" value="{{ stats.settings.api_key }}" placeholder="Nhập khóa API (ví dụ: AIzaSy...)"
+                           class="w-full rounded-xl border border-slate-300 p-2.5 pr-10 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none font-mono">
+                    <button type="button" onclick="toggleKeyVisibility()" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
+                        <i id="eyeIcon" class="fa-regular fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <label class="block font-semibold text-slate-700 mb-1">Mô hình AI (Model):</label>
+                <select name="ai_model" class="w-full rounded-xl border border-slate-300 p-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none font-mono">
+                    <option value="gemini-1.5-flash" {% if stats.settings.model == 'gemini-1.5-flash' %}selected{% endif %}>gemini-1.5-flash (Khuyên dùng - Nhanh & Tối ưu)</option>
+                    <option value="gemini-1.5-pro" {% if stats.settings.model == 'gemini-1.5-pro' %}selected{% endif %}>gemini-1.5-pro (Suy luận sâu)</option>
+                    <option value="gemini-2.0-flash" {% if stats.settings.model == 'gemini-2.0-flash' %}selected{% endif %}>gemini-2.0-flash (Mới nhất)</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block font-semibold text-slate-700 mb-1">Hạn mức / ngày / người (Tokens):</label>
+                <input type="number" name="ai_daily_token_limit" value="{{ stats.settings.daily_limit }}"
+                       class="w-full rounded-xl border border-slate-300 p-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+
+            <div>
+                <label class="block font-semibold text-slate-700 mb-1">Nhiệt độ sáng tạo (Temperature):</label>
+                <input type="number" step="0.1" min="0" max="1" name="ai_temperature" value="{{ stats.settings.temperature }}"
+                       class="w-full rounded-xl border border-slate-300 p-2.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+
+            <div class="lg:col-span-2 flex items-end">
+                <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold transition shadow-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    <span>Lưu Cấu Hình AI Gateway</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Usage by Role & Service Tables -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="font-bold text-slate-800 text-sm mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-users text-indigo-500"></i> Phân Bổ Theo Vai Trò
+            </h3>
+            <div class="space-y-2 text-xs">
+                {% for r in stats.role_usage %}
+                <div class="p-3 bg-slate-50 rounded-xl flex items-center justify-between">
+                    <span class="font-semibold text-slate-800 capitalize">{{ r.user_role }}</span>
+                    <div class="text-right">
+                        <span class="font-bold text-indigo-600">{{ r.call_count }} lượt gọi</span>
+                        <span class="text-slate-400 block text-[11px]">{{ "{:,}".format(r.token_count) }} tokens</span>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-slate-400 py-3 italic">Chưa có giao dịch sử dụng</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="font-bold text-slate-800 text-sm mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-layer-group text-sky-500"></i> Phân Bổ Theo Dịch Vụ AI
+            </h3>
+            <div class="space-y-2 text-xs">
+                {% for s in stats.service_usage %}
+                <div class="p-3 bg-slate-50 rounded-xl flex items-center justify-between">
+                    <span class="font-semibold text-slate-800 uppercase font-mono">{{ s.service_name }}</span>
+                    <div class="text-right">
+                        <span class="font-bold text-emerald-600">{{ s.call_count }} lượt gọi</span>
+                        <span class="text-slate-400 block text-[11px]">{{ "{:,}".format(s.token_count) }} tokens</span>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-slate-400 py-3 italic">Chưa có giao dịch sử dụng</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent 25 AI Logs Table -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                <i class="fa-solid fa-clock-rotate-left text-slate-500"></i>
+                Nhật Ký Giao Dịch AI Gần Đây (AI Audit Trail)
+            </h3>
+            <span class="text-xs text-slate-400">25 giao dịch mới nhất</span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider">
+                    <tr>
+                        <th class="py-3 px-4">Thời Gian</th>
+                        <th class="py-3 px-4">Người Dùng</th>
+                        <th class="py-3 px-4">Vai Trò</th>
+                        <th class="py-3 px-4">Dịch Vụ</th>
+                        <th class="py-3 px-4">Mô Hình</th>
+                        <th class="py-3 px-4">Tokens</th>
+                        <th class="py-3 px-4">Trạng Thái</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                    {% for l in stats.recent_logs %}
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 text-slate-400 font-mono">{{ l.created_at }}</td>
+                        <td class="py-3 px-4 font-medium text-slate-900">{{ l.full_name }}</td>
+                        <td class="py-3 px-4 capitalize">{{ l.user_role }}</td>
+                        <td class="py-3 px-4 font-mono font-semibold text-indigo-600 uppercase">{{ l.service_name }}</td>
+                        <td class="py-3 px-4 font-mono text-slate-500">{{ l.model_used }}</td>
+                        <td class="py-3 px-4 font-bold text-slate-800">{{ "{:,}".format(l.total_tokens) }}</td>
+                        <td class="py-3 px-4">
+                            {% if l.status == 'SUCCESS' %}
+                            <span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-md font-bold text-[10px]">THÀNH CÔNG</span>
+                            {% elif l.status == 'NO_KEY' %}
+                            <span class="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md font-bold text-[10px]">CHƯA CÓ KEY</span>
+                            {% else %}
+                            <span class="px-2 py-0.5 bg-rose-100 text-rose-700 rounded-md font-bold text-[10px]">LỖI</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-slate-400 italic">Chưa có giao dịch AI nào được ghi nhận.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function toggleKeyVisibility() {
+    const input = document.getElementById('apiKeyInput');
+    const icon = document.getElementById('eyeIcon');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'fa-regular fa-eye-slash';
+    } else {
+        input.type = 'password';
+        icon.className = 'fa-regular fa-eye';
+    }
+}
+</script>
+{% endblock %}

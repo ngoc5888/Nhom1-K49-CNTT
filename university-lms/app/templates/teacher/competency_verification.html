@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}Xác thực Năng lực Sinh viên - Giảng viên - LMS Smart Learning{% endblock %}
+{% block header_title %}Xác thực & Minh chứng Năng lực Sinh viên{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header Banner -->
+    <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-semibold mb-2">
+                    <i class="fa-solid fa-stamp"></i>
+                    <span>Teacher Competency Endorsement</span>
+                </div>
+                <h1 class="text-2xl font-black text-white tracking-tight">Xác thực Năng lực Sinh viên</h1>
+                <p class="text-slate-400 text-sm mt-1">Đánh giá và chứng thực kỹ năng chuẩn đầu ra dựa trên quá trình học tập thực tế và đồ án.</p>
+            </div>
+
+            <!-- Course Selector -->
+            {% if courses %}
+            <div class="min-w-[280px]">
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Chọn lớp học phần</label>
+                <select onchange="window.location.href='{{ url_for('teacher_bp.teacher_competencies') }}?course_id=' + this.value"
+                        class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-inner">
+                    {% for c in courses %}
+                    <option value="{{ c.id }}" {% if selected_course_id == c.id %}selected{% endif %}>
+                        {{ c.code }} - {{ c.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Quick Instruction Alert -->
+    <div class="bg-indigo-950/40 border border-indigo-500/30 rounded-2xl p-4 flex items-start gap-3">
+        <i class="fa-solid fa-circle-info text-indigo-400 text-base mt-0.5 shrink-0"></i>
+        <div class="text-xs text-indigo-200 leading-relaxed">
+            <strong>Nguyên tắc Xác thực:</strong> Mỗi năng lực được giảng viên chứng thực sẽ đi kèm minh chứng cụ thể (kết quả bài kiểm tra, bài tập đồ án) và được ghi nhận vào Bản đồ Năng lực cũng như Hồ sơ số của sinh viên để nhà tuyển dụng xác minh.
+        </div>
+    </div>
+
+    <!-- Students List Table -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-md overflow-hidden">
+        <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-users text-indigo-400"></i>
+                <span>Danh sách Sinh viên trong lớp học phần ({{ students | length }})</span>
+            </h2>
+            <span class="text-xs text-slate-400">Chọn sinh viên để thêm minh chứng năng lực</span>
+        </div>
+
+        {% if students %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-slate-800 text-[11px] font-bold text-slate-400 uppercase tracking-wider bg-slate-950/40">
+                        <th class="py-3 px-4">STT</th>
+                        <th class="py-3 px-4">Sinh viên</th>
+                        <th class="py-3 px-4">Mã số SV</th>
+                        <th class="py-3 px-4">Email</th>
+                        <th class="py-3 px-4 text-center">Hành động</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60 text-xs">
+                    {% for s in students %}
+                    <tr class="hover:bg-slate-800/30 transition">
+                        <td class="py-3 px-4 text-slate-500 font-mono">{{ loop.index }}</td>
+                        <td class="py-3 px-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-full bg-indigo-500/20 text-indigo-300 font-bold flex items-center justify-center text-xs">
+                                    {{ s.full_name[:1] }}
+                                </div>
+                                <span class="font-bold text-white">{{ s.full_name }}</span>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4 font-mono text-cyan-400">{{ s.student_code or ('SV' ~ s.id) }}</td>
+                        <td class="py-3 px-4 text-slate-400 font-mono">{{ s.email }}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="openVerifyModal({{ s.id }}, '{{ s.full_name }}')"
+                                    class="px-3.5 py-1.5 rounded-xl bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-300 border border-cyan-500/30 text-xs font-semibold transition inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-stamp"></i>
+                                <span>Xác thực Năng lực</span>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-12">
+            <i class="fa-solid fa-user-slash text-slate-600 text-4xl mb-3"></i>
+            <h4 class="text-sm font-bold text-white mb-1">Chưa có sinh viên nào trong lớp</h4>
+            <p class="text-xs text-slate-400">Lớp học phần này hiện chưa có sinh viên đăng ký.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal Verify Competency -->
+<div id="verifyModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+        <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+            <div>
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-stamp text-cyan-400"></i>
+                    <span>Xác thực Chuẩn Năng lực</span>
+                </h3>
+                <p class="text-xs text-indigo-400 mt-0.5 font-medium" id="modalStudentName"></p>
+            </div>
+            <button onclick="closeVerifyModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <form id="verifyForm" onsubmit="submitVerification(event)" class="p-5 space-y-4">
+            <input type="hidden" id="modalStudentId" name="student_id">
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Chọn Chuẩn Năng lực</label>
+                <select id="modalCompId" name="competency_id" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:outline-none" required>
+                    {% for c in competencies %}
+                    <option value="{{ c.id }}">{{ c.code }} - {{ c.name }} ({{ c.category }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Cấp độ (Level)</label>
+                    <select id="modalLevel" name="level" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:outline-none">
+                        <option value="1">Cấp 1 - Cơ bản</option>
+                        <option value="2">Cấp 2 - Đang phát triển</option>
+                        <option value="3" selected>Cấp 3 - Đạt yêu cầu</option>
+                        <option value="4">Cấp 4 - Thành thạo</option>
+                        <option value="5">Cấp 5 - Xuất sắc</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Trạng thái</label>
+                    <select id="modalStatus" name="status" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:outline-none">
+                        <option value="ACHIEVED" selected>Đạt chuẩn (Achieved)</option>
+                        <option value="IN_PROGRESS">Đang tích lũy (In Progress)</option>
+                        <option value="NEEDS_IMPROVEMENT">Cần bồi dưỡng (Needs Improvement)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Minh chứng xác thực (Evidence)</label>
+                <textarea id="modalEvidence" name="evidence" rows="3" placeholder="VD: Sinh viên hoàn thành xuất sắc đồ án xây dựng REST API, điểm rubric 9.5/10."
+                          class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:outline-none" required></textarea>
+            </div>
+
+            <div class="pt-4 border-t border-slate-800 flex justify-end gap-2">
+                <button type="button" onclick="closeVerifyModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Hủy</button>
+                <button type="submit" id="btnSubmitVerify" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow">
+                    <i class="fa-solid fa-stamp"></i>
+                    <span>Xác nhận & Cấp minh chứng</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openVerifyModal(studentId, studentName) {
+        document.getElementById('modalStudentId').value = studentId;
+        document.getElementById('modalStudentName').textContent = 'Sinh viên: ' + studentName;
+        document.getElementById('verifyModal').classList.remove('hidden');
+    }
+
+    function closeVerifyModal() {
+        document.getElementById('verifyModal').classList.add('hidden');
+    }
+
+    async function submitVerification(event) {
+        event.preventDefault();
+        const btn = document.getElementById('btnSubmitVerify');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý...';
+
+        const payload = {
+            student_id: document.getElementById('modalStudentId').value,
+            competency_id: document.getElementById('modalCompId').value,
+            level: document.getElementById('modalLevel').value,
+            status: document.getElementById('modalStatus').value,
+            evidence: document.getElementById('modalEvidence').value
+        };
+
+        try {
+            const resp = await fetch('{{ url_for("teacher_bp.verify_competency_endpoint") }}', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await resp.json();
+            if (data.success) {
+                alert('Xác thực năng lực thành công!\nMinh chứng đã được lưu trữ.');
+                closeVerifyModal();
+            } else {
+                alert('Lỗi: ' + (data.message || 'Không thể xác thực'));
+            }
+        } catch (err) {
+            alert('Lỗi kết nối máy chủ!');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-stamp"></i> Xác nhận & Cấp minh chứng';
+        }
+    }
+</script>
+{% endblock %}

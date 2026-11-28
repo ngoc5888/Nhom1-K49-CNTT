@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}Giám sát Lộ trình & Điểm nghẽn SV - LMS Smart Learning{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header with Course Selector -->
+    <div class="bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/20 text-teal-400 text-xs font-semibold mb-2">
+                    <i class="fa-solid fa-diagram-project"></i>
+                    <span>Adaptive Mastery & Bottleneck Detection</span>
+                </div>
+                <h1 class="text-2xl font-black text-white tracking-tight">Giám sát Lộ trình & Điểm nghẽn SV</h1>
+                <p class="text-slate-400 text-sm mt-1">Phân tích mức độ thông thạo từng chủ đề và phát hiện sớm các nội dung sinh viên gặp khó khăn</p>
+            </div>
+
+            <!-- Course Select Dropdown -->
+            {% if data.courses %}
+            <div class="min-w-[280px]">
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Chọn lớp học phần</label>
+                <select onchange="window.location.href='{{ url_for('teacher_bp.adaptive_learning') }}?course_id=' + this.value"
+                        class="w-full bg-slate-800/90 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none shadow-inner">
+                    {% for c in data.courses %}
+                    <option value="{{ c.id }}" {% if data.selected_course and data.selected_course.id == c.id %}selected{% endif %}>
+                        {{ c.code }} - {{ c.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if not data.selected_course %}
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center">
+        <i class="fa-solid fa-chalkboard-user text-slate-600 text-5xl mb-4"></i>
+        <h3 class="text-lg font-bold text-white mb-2">Chưa có lớp giảng dạy</h3>
+        <p class="text-slate-400 text-sm">Hiện tại bạn chưa được phân công giảng dạy lớp học phần nào.</p>
+    </div>
+    {% else %}
+
+    <!-- Alert / Bottleneck Banners -->
+    {% if data.alerts %}
+    <div class="space-y-3">
+        {% for alert in data.alerts %}
+        <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex items-start gap-3 shadow-lg">
+            <div class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+            </div>
+            <div>
+                <h4 class="text-xs font-bold text-amber-300 uppercase tracking-wider mb-0.5">Điểm nghẽn học tập được phát hiện</h4>
+                <p class="text-xs text-slate-300 leading-relaxed">{{ alert }}</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Topic Mastery Aggregation Section -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-800">
+            <div>
+                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-layer-group text-teal-400"></i>
+                    <span>Mức độ thông thạo theo từng chương mục (Toàn lớp)</span>
+                </h2>
+                <p class="text-slate-400 text-xs mt-1">Đo lường sự hiểu bài trung bình của sinh viên đối với từng phân đoạn kiến thức</p>
+            </div>
+            <span class="text-xs text-slate-400 bg-slate-800 px-3 py-1 rounded-xl">
+                Lớp có <strong>{{ data.students|length }}</strong> sinh viên
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for stat in data.topic_stats %}
+            <div class="bg-slate-800/40 border border-slate-800 hover:border-slate-700 rounded-2xl p-5 transition flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-teal-400 bg-teal-500/10 px-2.5 py-1 rounded-lg border border-teal-500/20">
+                            Chương {{ stat.chapter_num }}
+                        </span>
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-lg font-black {% if stat.avg_mastery >= 75 %}text-emerald-400{% elif stat.avg_mastery >= 50 %}text-indigo-400{% else %}text-rose-400{% endif %}">
+                                {{ stat.avg_mastery }}%
+                            </span>
+                            <span class="text-[10px] text-slate-500 font-semibold">TB lớp</span>
+                        </div>
+                    </div>
+
+                    <h3 class="text-sm font-bold text-white mb-2 leading-snug">{{ stat.title }}</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed mb-4">{{ stat.description }}</p>
+
+                    <!-- Mastery Bar -->
+                    <div class="w-full bg-slate-900 rounded-full h-2 overflow-hidden mb-3">
+                        <div class="h-2 rounded-full transition-all duration-500 {% if stat.avg_mastery >= 75 %}bg-emerald-500{% elif stat.avg_mastery >= 50 %}bg-teal-500{% else %}bg-rose-500{% endif %}"
+                             style="width: {{ stat.avg_mastery }}%"></div>
+                    </div>
+                </div>
+
+                <!-- Breakdown of Students -->
+                <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-800/80 text-center text-xs">
+                    <div class="bg-slate-900/60 p-2 rounded-xl">
+                        <span class="block font-bold text-emerald-400">{{ stat.mastered_cnt }}</span>
+                        <span class="text-[10px] text-slate-500">Đã làm chủ</span>
+                    </div>
+                    <div class="bg-slate-900/60 p-2 rounded-xl">
+                        <span class="block font-bold text-indigo-400">{{ stat.in_progress_cnt }}</span>
+                        <span class="text-[10px] text-slate-500">Đang học</span>
+                    </div>
+                    <div class="bg-slate-900/60 p-2 rounded-xl">
+                        <span class="block font-bold text-amber-400">{{ stat.needs_review_cnt }}</span>
+                        <span class="text-[10px] text-slate-500">Cần ôn tập</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Student Progression Table -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
+            <div>
+                <h3 class="text-sm font-bold text-white uppercase tracking-wider">Tiến độ chi tiết từng sinh viên</h3>
+                <p class="text-slate-400 text-xs mt-0.5">Xếp thứ tự theo mức độ thông thạo tăng dần để giảng viên kịp thời hỗ trợ</p>
+            </div>
+            <a href="{{ url_for('teacher_bp.learning_analytics') }}" class="text-xs text-teal-400 hover:text-teal-300 font-semibold transition flex items-center gap-1">
+                <span>Xem phân tích chi tiết & Can thiệp</span>
+                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+            </a>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                    <tr class="border-b border-slate-800 text-slate-400 uppercase tracking-wider font-semibold">
+                        <th class="py-3 px-4">Sinh viên</th>
+                        <th class="py-3 px-4">Mã số SV</th>
+                        <th class="py-3 px-4">Độ thông thạo toàn môn</th>
+                        <th class="py-3 px-4">Số chương làm chủ</th>
+                        <th class="py-3 px-4">Đánh giá thích ứng</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60">
+                    {% for s in data.students %}
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="py-3.5 px-4 font-bold text-white">
+                            {{ s.full_name }}
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-400 font-mono">
+                            {{ s.student_code or '--' }}
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-24 bg-slate-800 rounded-full h-2 overflow-hidden">
+                                    <div class="h-2 rounded-full {% if s.overall_mastery >= 75 %}bg-emerald-500{% elif s.overall_mastery >= 50 %}bg-teal-500{% else %}bg-rose-500{% endif %}"
+                                         style="width: {{ s.overall_mastery }}%"></div>
+                                </div>
+                                <span class="font-bold text-white">{{ s.overall_mastery }}%</span>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-300">
+                            <strong>{{ s.mastered_count }}</strong> / {{ s.total_topics }} chủ đề
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold 
+                                {% if s.badge_type == 'danger' %}bg-rose-500/20 text-rose-400 border border-rose-500/30
+                                {% elif s.badge_type == 'warning' %}bg-amber-500/20 text-amber-400 border border-amber-500/30
+                                {% else %}bg-emerald-500/20 text-emerald-400 border border-emerald-500/30{% endif %}">
+                                {{ s.status_text }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

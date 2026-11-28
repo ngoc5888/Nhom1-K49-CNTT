@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+
+{% block title %}Trợ Lý Giảng Dạy AI - AI Teacher Assistant{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header Section -->
+    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-indigo-600 font-semibold text-sm">
+                <i class="fa-solid fa-wand-magic-sparkles text-amber-500"></i>
+                <span>AI TEACHER COPILOT</span>
+            </div>
+            <h1 class="text-2xl font-bold text-slate-800 mt-1">Trợ Lý Sư Phạm & Soạn Đề Thi Thông Minh</h1>
+            <p class="text-slate-500 text-sm mt-0.5">Hỗ trợ giảng viên tạo ngân hàng câu hỏi trắc nghiệm, dàn ý bài giảng và nhận xét chấm bài</p>
+        </div>
+    </div>
+
+    <!-- Main Workspace with Tabs -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Left Column: Tool Config -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <h2 class="font-bold text-slate-800 text-base flex items-center gap-2 border-b border-slate-100 pb-3">
+                <i class="fa-solid fa-sliders text-indigo-600"></i>
+                Cấu Hình Soạn Đề & Câu Hỏi
+            </h2>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Môn học / Lớp học phần:</label>
+                <select id="quizCourse" class="w-full rounded-xl border border-slate-300 p-2.5 bg-slate-50 text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
+                    {% for c in courses %}
+                    <option value="{{ c.name }}">{{ c.name }} ({{ c.code }})</option>
+                    {% else %}
+                    <option value="Công nghệ thông tin">Môn học mặc định</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Chủ đề bài học / Nội dung kiến thức:</label>
+                <textarea id="quizTopic" rows="3" placeholder="Ví dụ: Thiết kế Cơ sở Dữ liệu Quan hệ, chuẩn hóa 1NF - 3NF, khóa chính và khóa ngoại..."
+                          class="w-full rounded-xl border border-slate-300 p-3 text-xs focus:ring-2 focus:ring-indigo-500 outline-none bg-slate-50"></textarea>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Số lượng câu:</label>
+                    <select id="quizNum" class="w-full rounded-xl border border-slate-300 p-2 bg-slate-50 text-xs outline-none">
+                        <option value="3" selected>3 câu</option>
+                        <option value="5">5 câu</option>
+                        <option value="10">10 câu</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mức độ khó:</label>
+                    <select id="quizDiff" class="w-full rounded-xl border border-slate-300 p-2 bg-slate-50 text-xs outline-none">
+                        <option value="Dễ">Dễ (Nhận biết)</option>
+                        <option value="Trung bình" selected>Trung bình (Thông hiểu)</option>
+                        <option value="Khó">Khó (Vận dụng cao)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="pt-2">
+                <button onclick="generateQuiz()" id="genBtn" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-sm">
+                    <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
+                    <span>Tự Động Sinh Câu Hỏi AI</span>
+                </button>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Đề thi nhận câu hỏi đã duyệt:</label>
+                <select id="targetExam" class="w-full rounded-xl border border-slate-300 p-2 bg-white text-xs outline-none">
+                    {% for ex in exams %}
+                    <option value="{{ ex.id }}">{{ ex.title }} ({{ ex.course_name }})</option>
+                    {% else %}
+                    <option value="">Chưa có bài kiểm tra nào</option>
+                    {% endfor %}
+                </select>
+                <span class="text-[11px] text-slate-400 mt-1 block">Sau khi AI sinh câu hỏi, bạn có thể kiểm tra và lưu trực tiếp vào đề thi.</span>
+            </div>
+        </div>
+
+        <!-- Right Column: Generated Questions Preview -->
+        <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between min-h-[450px]">
+            <div>
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                    <h2 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-emerald-600"></i>
+                        Kết Quả Sinh Câu Hỏi & Ngân Hàng Khảo Thí
+                    </h2>
+                    <span id="genCountBadge" class="text-xs px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg font-medium">0 câu</span>
+                </div>
+
+                <div id="loadingBox" class="hidden py-16 text-center text-slate-400 space-y-3">
+                    <i class="fa-solid fa-spinner fa-spin text-3xl text-indigo-600"></i>
+                    <p class="text-xs font-medium">AI đang thiết kế câu hỏi trắc nghiệm 4 lựa chọn và giải thích chi tiết...</p>
+                </div>
+
+                <div id="emptyBox" class="py-16 text-center text-slate-400 space-y-2">
+                    <i class="fa-solid fa-file-circle-question text-4xl text-slate-300"></i>
+                    <p class="text-xs">Chưa có câu hỏi nào. Hãy điền chủ đề và nhấn "Tự Động Sinh Câu Hỏi AI".</p>
+                </div>
+
+                <div id="quizResultList" class="space-y-4"></div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+let generatedQuestions = [];
+
+async function generateQuiz() {
+    const course = document.getElementById('quizCourse').value;
+    const topic = document.getElementById('quizTopic').value.trim();
+    const num = document.getElementById('quizNum').value;
+    const diff = document.getElementById('quizDiff').value;
+
+    if (!topic) {
+        alert("Vui lòng nhập chủ đề bài học cần tạo câu hỏi!");
+        return;
+    }
+
+    const genBtn = document.getElementById('genBtn');
+    const loadingBox = document.getElementById('loadingBox');
+    const emptyBox = document.getElementById('emptyBox');
+    const resultList = document.getElementById('quizResultList');
+    const countBadge = document.getElementById('genCountBadge');
+
+    genBtn.disabled = true;
+    loadingBox.classList.remove('hidden');
+    emptyBox.classList.add('hidden');
+    resultList.innerHTML = '';
+
+    try {
+        const resp = await fetch('{{ url_for("teacher_bp.ai_generate_quiz") }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                topic: topic,
+                course_name: course,
+                num_questions: num,
+                difficulty: diff
+            })
+        });
+
+        const data = await resp.json();
+        loadingBox.classList.add('hidden');
+        genBtn.disabled = false;
+
+        if (!data.success) {
+            alert(data.message || "Không thể sinh câu hỏi.");
+            emptyBox.classList.remove('hidden');
+            return;
+        }
+
+        generatedQuestions = data.questions;
+        countBadge.textContent = `${generatedQuestions.length} câu hỏi`;
+
+        if (generatedQuestions.length === 0) {
+            emptyBox.classList.remove('hidden');
+            return;
+        }
+
+        generatedQuestions.forEach((q, idx) => {
+            const card = document.createElement('div');
+            card.className = "p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3";
+
+            let optionsHtml = q.options.map((opt, oIdx) => `
+                <div class="flex items-center gap-2 p-2 rounded-lg text-xs ${oIdx === q.correct_index ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold' : 'bg-white border border-slate-200 text-slate-700'}">
+                    <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${oIdx === q.correct_index ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}">
+                        ${String.fromCharCode(65 + oIdx)}
+                    </span>
+                    <span>${opt}</span>
+                    ${oIdx === q.correct_index ? '<span class="ml-auto text-emerald-600 text-[10px]"><i class="fa-solid fa-check"></i> Đáp án đúng</span>' : ''}
+                </div>
+            `).join('');
+
+            card.innerHTML = `
+                <div class="flex items-start justify-between gap-3">
+                    <span class="font-bold text-slate-800 text-xs">Câu ${idx + 1}: ${q.question}</span>
+                    <button onclick="saveQuestionToExam(${idx})" id="saveBtn_${idx}" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shrink-0 transition flex items-center gap-1">
+                        <i class="fa-solid fa-bookmark text-[10px]"></i> Lưu Vào Đề Thi
+                    </button>
+                </div>
+                <div class="space-y-1.5">${optionsHtml}</div>
+                ${q.explanation ? `<p class="text-[11px] text-slate-500 italic pt-1 border-t border-slate-200/60">💡 Giải thích: ${q.explanation}</p>` : ''}
+            `;
+            resultList.appendChild(card);
+        });
+
+    } catch (err) {
+        loadingBox.classList.add('hidden');
+        genBtn.disabled = false;
+        emptyBox.classList.remove('hidden');
+        alert("Lỗi khi kết nối đến AI Gateway: " + err.message);
+    }
+}
+
+async function saveQuestionToExam(idx) {
+    const examId = document.getElementById('targetExam').value;
+    if (!examId) {
+        alert("Vui lòng chọn đề thi để lưu câu hỏi!");
+        return;
+    }
+
+    const q = generatedQuestions[idx];
+    const btn = document.getElementById(`saveBtn_${idx}`);
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...`;
+
+    try {
+        const resp = await fetch('{{ url_for("teacher_bp.ai_save_question") }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                exam_id: examId,
+                question: q.question,
+                options: q.options,
+                correct_index: q.correct_index,
+                points: 1.0
+            })
+        });
+        const res = await resp.json();
+        if (res.success) {
+            btn.className = "px-3 py-1 bg-slate-300 text-slate-600 rounded-lg text-xs font-semibold shrink-0 cursor-default";
+            btn.innerHTML = `<i class="fa-solid fa-check"></i> Đã Lưu Thành Công`;
+        } else {
+            btn.disabled = false;
+            btn.innerHTML = `Thử lại`;
+            alert(res.message);
+        }
+    } catch (err) {
+        btn.disabled = false;
+        btn.innerHTML = `Thử lại`;
+        alert("Lỗi khi lưu câu hỏi: " + err.message);
+    }
+}
+</script>
+{% endblock %}

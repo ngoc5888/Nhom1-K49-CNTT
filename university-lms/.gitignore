@@ -1,0 +1,41 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment & runtime secrets
+.env
+instance/
+
+# Local SQLite database & user uploads (keep json backup metadata optional)
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+uploads/
+app/static/uploads/*
+!app/static/uploads/.gitkeep
+
+# Logs & OS artifacts
+*.log
+debug-*.log
+.DS_Store
+Thumbs.db
+
+# Node / Tailwind build dependencies
+node_modules/
+package-lock.json

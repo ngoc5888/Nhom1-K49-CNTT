@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}Ma trận đề thi chuẩn hóa - LMS Smart Learning{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-slate-900 via-purple-950 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-semibold mb-2">
+                    <i class="fa-solid fa-table-cells"></i>
+                    <span>Assessment Matrix & Blueprints</span>
+                </div>
+                <h1 class="text-2xl font-black text-white tracking-tight">Ma trận đề thi chuẩn hóa</h1>
+                <p class="text-slate-400 text-sm mt-1">Thiết kế cấu trúc đề thi theo chuẩn đầu ra, phân bổ câu hỏi theo chương mục và mức độ tư duy Bloom</p>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <a href="{{ url_for('teacher_bp.question_bank', course_id=selected_course_id) }}" 
+                   class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition border border-slate-700">
+                    <i class="fa-solid fa-database mr-1"></i> Ngân hàng câu hỏi
+                </a>
+                <button onclick="document.getElementById('createMatrixModal').classList.remove('hidden')"
+                        class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition flex items-center gap-2 shadow-lg shadow-purple-600/30">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Thiết lập ma trận mới</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Course Selector -->
+    <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <span class="text-xs font-semibold text-slate-400">Chọn lớp học phần:</span>
+            <select onchange="window.location.href='{{ url_for('teacher_bp.assessment_matrices') }}?course_id=' + this.value"
+                    class="bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                {% for c in courses %}
+                <option value="{{ c.id }}" {% if selected_course_id == c.id %}selected{% endif %}>{{ c.code }} - {{ c.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <span class="text-xs text-slate-400">
+            Hiện có <strong>{{ matrices|length }}</strong> ma trận đề thi
+        </span>
+    </div>
+
+    <!-- Matrices List -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {% if not matrices %}
+        <div class="md:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center text-slate-500 text-xs">
+            <i class="fa-solid fa-table-cells text-4xl mb-3 text-slate-600"></i>
+            <p>Chưa có ma trận đề thi nào cho học phần này. Bấm <strong>"Thiết lập ma trận mới"</strong> để bắt đầu chuẩn hóa đề thi.</p>
+        </div>
+        {% else %}
+        {% for m in matrices %}
+        <div class="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-6 shadow-xl flex flex-col justify-between transition">
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-[10px] font-bold text-purple-400 bg-purple-500/10 px-2.5 py-1 rounded-lg border border-purple-500/20">
+                        {{ m.course_code }}
+                    </span>
+                    <span class="text-xs text-slate-400">Tạo ngày: {{ m.created_at[:10] }}</span>
+                </div>
+
+                <h3 class="text-base font-bold text-white mb-2 leading-snug">{{ m.title }}</h3>
+                <p class="text-xs text-slate-400 leading-relaxed mb-4">{{ m.description or 'Ma trận phân bổ câu hỏi chuẩn hóa.' }}</p>
+
+                <!-- Quick specs -->
+                <div class="grid grid-cols-2 gap-2 bg-slate-800/60 p-3 rounded-xl border border-slate-800 mb-4 text-xs">
+                    <div>
+                        <span class="text-slate-500 block">Quy mô đề:</span>
+                        <strong class="text-white">{{ m.total_questions }} câu hỏi</strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-500 block">Thang điểm:</span>
+                        <strong class="text-emerald-400">{{ m.total_points }} điểm</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Auto Exam Generator Form -->
+            <form method="POST" action="{{ url_for('teacher_bp.generate_exam_from_matrix_endpoint', mid=m.id) }}" class="pt-3 border-t border-slate-800 space-y-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="exam_title" placeholder="Tên đề thi tạo ra (ví dụ: Thi giữa kỳ Lần 1)..." required
+                       class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                <div class="flex items-center gap-2">
+                    <input type="number" name="duration_minutes" value="45" min="15" max="180" class="w-24 bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs">
+                    <button type="submit" class="flex-1 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-md">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Lắp ghép đề thi từ Ma trận</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+        {% endfor %}
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal: Tạo Ma trận đề thi -->
+<div id="createMatrixModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-table-cells text-purple-400"></i>
+                <span>Thiết lập cấu trúc Ma trận đề thi</span>
+            </h3>
+            <button onclick="document.getElementById('createMatrixModal').classList.add('hidden')" class="text-slate-400 hover:text-white">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form method="POST" action="{{ url_for('teacher_bp.create_assessment_matrix_endpoint') }}" class="space-y-4">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="course_id" value="{{ selected_course_id }}">
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Tên Ma trận đề thi</label>
+                <input type="text" name="title" required placeholder="Ví dụ: Ma trận Đề kiểm tra Cuối kỳ Chuẩn ABET..."
+                       class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Mô tả / Mục tiêu đánh giá</label>
+                <textarea name="description" rows="2" placeholder="Ghi chú về chuẩn đầu ra hoặc mục tiêu..."
+                          class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl p-3 text-xs"></textarea>
+            </div>
+
+            <!-- Chapter distribution table -->
+            <div class="space-y-3 pt-2">
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Phân bổ số lượng câu theo Chương & Mức độ</label>
+
+                <!-- Chapter 1 -->
+                <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-800">
+                    <div class="text-xs font-bold text-white mb-2">Chương 1: Tổng quan & Cơ sở lý thuyết</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <span class="text-[10px] text-emerald-400 block mb-0.5">Số câu Dễ</span>
+                            <input type="number" name="ch1_easy" value="2" min="0" class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg p-1.5 text-xs text-center">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-indigo-400 block mb-0.5">Số câu Vừa</span>
+                            <input type="number" name="ch1_medium" value="1" min="0" class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg p-1.5 text-xs text-center">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-rose-400 block mb-0.5">Số câu Khó</span>
+                            <input type="number" name="ch1_hard" value="0" min="0" class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg p-1.5 text-xs text-center">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chapter 2 -->
+                <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-800">
+                    <div class="text-xs font-bold text-white mb-2">Chương 2: Kiến trúc & Phương pháp cốt lõi</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <span class="text-[10px] text-emerald-400 block mb-0.5">Số câu Dễ</span>
+                            <input type="number" name="ch2_easy" value="1" min="0" class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg p-1.5 text-xs text-center">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-indigo-400 block mb-0.5">Số câu Vừa</span>
+                            <input type="number" name="ch2_medium" value="2" min="0" class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg p-1.5 text-xs text-center">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-rose-400 block mb-0.5">Số câu Khó</span>
+                            <input type="number" name="ch2_hard" value="1" min="0" class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg p-1.5 text-xs text-center">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chapter 3 -->
+                <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-800">
+                    <div class="text-xs font-bold text-white mb-2">Chương 3: Kỹ thuật nâng cao & Ứng dụng</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <span class="text-[10px] text-emerald-400 block mb-0.5">Số câu Dễ</span>
+                            <input type="number" name="ch3_easy" value="0" min="0" class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg p-1.5 text-xs text-center">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-indigo-400 block mb-0.5">Số câu Vừa</span>
+                            <input type="number" name="ch3_medium" value="1" min="0" class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg p-1.5 text-xs text-center">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-rose-400 block mb-0.5">Số câu Khó</span>
+                            <input type="number" name="ch3_hard" value="2" min="0" class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg p-1.5 text-xs text-center">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
+                <button type="button" onclick="document.getElementById('createMatrixModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs">Hủy</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-md">Lưu Ma trận</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

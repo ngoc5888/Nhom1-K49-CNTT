@@ -1,0 +1,618 @@
+{% extends "base.html" %}
+
+{% block title %}Góc tự học thông minh & Flashcard - LMS Smart Learning{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Top Header -->
+    <div class="bg-gradient-to-r from-slate-900 via-purple-950 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-semibold mb-2">
+                    <i class="fa-solid fa-clone"></i>
+                    <span>Smart Study Space</span>
+                </div>
+                <h1 class="text-2xl font-black text-white tracking-tight">Góc tự học thông minh</h1>
+                <p class="text-slate-400 text-sm mt-1">Ôn tập ngắt quãng Spaced Repetition (SM-2), ghi chú và Pomodoro tập trung</p>
+            </div>
+
+            <!-- Streak Badge -->
+            <div class="flex items-center gap-3 bg-slate-800/80 border border-slate-700/80 rounded-2xl px-5 py-3 shadow-inner">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 text-xl">
+                    <i class="fa-solid fa-fire-flame-curved"></i>
+                </div>
+                <div>
+                    <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Chuỗi tập trung</div>
+                    <div class="text-lg font-black text-white flex items-baseline gap-1">
+                        <span>{{ study_stats.streak_days }}</span>
+                        <span class="text-xs text-amber-400 font-bold">ngày liên tiếp 🔥</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats Grid -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+            <div class="text-slate-400 text-xs font-semibold mb-1 flex items-center justify-between">
+                <span>Cần ôn hôm nay</span>
+                <i class="fa-solid fa-bell text-rose-400"></i>
+            </div>
+            <div class="text-2xl font-black text-rose-400">{{ flashcard_stats.due_today }}</div>
+            <div class="text-[11px] text-slate-400 mt-1">thẻ đến hạn ôn tập</div>
+        </div>
+
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+            <div class="text-slate-400 text-xs font-semibold mb-1 flex items-center justify-between">
+                <span>Đã ghi nhớ sâu</span>
+                <i class="fa-solid fa-brain text-emerald-400"></i>
+            </div>
+            <div class="text-2xl font-black text-emerald-400">{{ flashcard_stats.mastered_cards }}</div>
+            <div class="text-[11px] text-slate-400 mt-1">khoảng cách >= 21 ngày</div>
+        </div>
+
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+            <div class="text-slate-400 text-xs font-semibold mb-1 flex items-center justify-between">
+                <span>Tổng thẻ sở hữu</span>
+                <i class="fa-solid fa-layer-group text-indigo-400"></i>
+            </div>
+            <div class="text-2xl font-black text-white">{{ flashcard_stats.total_cards }}</div>
+            <div class="text-[11px] text-slate-400 mt-1">thẻ ghi nhớ cá nhân</div>
+        </div>
+
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+            <div class="text-slate-400 text-xs font-semibold mb-1 flex items-center justify-between">
+                <span>Giờ tập trung</span>
+                <i class="fa-solid fa-stopwatch text-amber-400"></i>
+            </div>
+            <div class="text-2xl font-black text-amber-400">{{ study_stats.total_hours }}h</div>
+            <div class="text-[11px] text-slate-400 mt-1">{{ study_stats.total_sessions }} phiên hoàn thành</div>
+        </div>
+    </div>
+
+    <!-- Mode Tabs Switcher -->
+    <div class="flex items-center gap-2 border-b border-slate-800 pb-3">
+        <a href="{{ url_for('student_bp.smart_study', tab='flashcards', course_id=selected_course_id or '') }}" 
+           class="px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 {% if tab == 'flashcards' %}bg-indigo-600 text-white shadow-lg shadow-indigo-600/30{% else %}bg-slate-800/80 text-slate-400 hover:text-white{% endif %}">
+            <i class="fa-solid fa-clone"></i>
+            <span>Thẻ ghi nhớ Spaced Repetition</span>
+        </a>
+        <a href="{{ url_for('student_bp.smart_study', tab='notes', course_id=selected_course_id or '') }}" 
+           class="px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 {% if tab == 'notes' %}bg-indigo-600 text-white shadow-lg shadow-indigo-600/30{% else %}bg-slate-800/80 text-slate-400 hover:text-white{% endif %}">
+            <i class="fa-solid fa-note-sticky"></i>
+            <span>Ghi chú thông minh ({{ notes|length }})</span>
+        </a>
+        <a href="{{ url_for('student_bp.smart_study', tab='pomodoro', course_id=selected_course_id or '') }}" 
+           class="px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 {% if tab == 'pomodoro' %}bg-indigo-600 text-white shadow-lg shadow-indigo-600/30{% else %}bg-slate-800/80 text-slate-400 hover:text-white{% endif %}">
+            <i class="fa-solid fa-stopwatch"></i>
+            <span>Pomodoro tập trung</span>
+        </a>
+    </div>
+
+    <!-- TAB 1: FLASHCARDS -->
+    {% if tab == 'flashcards' %}
+    <div class="space-y-6">
+        <!-- Action & Filter Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 p-4 rounded-2xl border border-slate-800">
+            <div class="flex items-center gap-3 flex-wrap">
+                <!-- Course Selector -->
+                <select onchange="window.location.href='{{ url_for('student_bp.smart_study', tab='flashcards') }}&course_id=' + this.value"
+                        class="bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <option value="">Tất cả học phần</option>
+                    {% for c in courses %}
+                    <option value="{{ c.id }}" {% if selected_course_id == c.id %}selected{% endif %}>{{ c.code }} - {{ c.name }}</option>
+                    {% endfor %}
+                </select>
+
+                <span class="text-xs text-slate-400">
+                    Hiển thị <strong>{{ flashcards|length }}</strong> thẻ (<strong>{{ due_flashcards|length }}</strong> thẻ đến hạn)
+                </span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="document.getElementById('aiFlashcardModal').classList.remove('hidden')"
+                        class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>AI sinh thẻ</span>
+                </button>
+                <button onclick="document.getElementById('createCardModal').classList.remove('hidden')"
+                        class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5 border border-slate-700">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Tạo thủ công</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Interactive Flashcard Review Section -->
+        {% if due_flashcards %}
+        <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-indigo-500/30 rounded-2xl p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-rose-500 animate-pulse"></span>
+                    <h3 class="text-base font-bold text-white">Chế độ ôn tập Spaced Repetition hôm nay</h3>
+                </div>
+                <span id="reviewCounter" class="text-xs font-bold text-indigo-400 bg-indigo-500/10 px-3 py-1 rounded-full border border-indigo-500/20">
+                    Thẻ 1 / {{ due_flashcards|length }}
+                </span>
+            </div>
+
+            <!-- Flashcard Display Box -->
+            <div class="max-w-2xl mx-auto my-4">
+                <div id="cardBox" onclick="flipCurrentCard()" 
+                     class="min-h-[220px] bg-slate-800/90 border border-slate-700 rounded-2xl p-8 flex flex-col justify-between cursor-pointer hover:border-indigo-500 transition-all duration-300 shadow-xl relative group">
+                    <div class="flex items-center justify-between text-xs text-slate-400">
+                        <span id="cardDeck" class="font-semibold text-indigo-400 bg-slate-900/60 px-2.5 py-1 rounded-md">Bộ thẻ</span>
+                        <span id="cardSideLabel" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+                            <i class="fa-solid fa-repeat"></i> Nhấn để lật đáp án
+                        </span>
+                    </div>
+
+                    <div id="cardContent" class="text-center text-lg sm:text-xl font-bold text-white py-6 leading-relaxed">
+                        Nội dung câu hỏi mặt trước
+                    </div>
+
+                    <div class="text-center text-xs text-slate-500 group-hover:text-slate-400 transition">
+                        Nhấn vào thẻ hoặc phím Space để xem mặt sau
+                    </div>
+                </div>
+
+                <!-- SM-2 Rating Response Buttons -->
+                <div id="ratingControls" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 hidden">
+                    <button onclick="submitReview(1)" class="p-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 hover:text-white transition flex flex-col items-center">
+                        <span class="text-xs font-bold">1. Quên hoàn toàn</span>
+                        <span class="text-[10px] text-slate-400 mt-0.5">Ôn lại trong 1 ngày</span>
+                    </button>
+                    <button onclick="submitReview(2)" class="p-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 hover:text-white transition flex flex-col items-center">
+                        <span class="text-xs font-bold">2. Khó nhớ</span>
+                        <span class="text-[10px] text-slate-400 mt-0.5">Khoảng cách x1.2</span>
+                    </button>
+                    <button onclick="submitReview(3)" class="p-3 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/40 text-blue-300 hover:text-white transition flex flex-col items-center">
+                        <span class="text-xs font-bold">3. Nhớ tốt</span>
+                        <span class="text-[10px] text-slate-400 mt-0.5">Chuẩn SM-2</span>
+                    </button>
+                    <button onclick="submitReview(4)" class="p-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 hover:text-white transition flex flex-col items-center">
+                        <span class="text-xs font-bold">4. Rất dễ</span>
+                        <span class="text-[10px] text-slate-400 mt-0.5">Khoảng cách x1.3+</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center">
+            <div class="w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto text-2xl mb-3">
+                <i class="fa-solid fa-check-double"></i>
+            </div>
+            <h3 class="text-base font-bold text-white mb-1">Tuyệt vời! Không còn thẻ nào đến hạn hôm nay</h3>
+            <p class="text-slate-400 text-xs max-w-md mx-auto">Bạn đã hoàn thành các lượt ôn tập ngắt quãng được lên lịch. Hãy tạo thêm thẻ mới hoặc thư giãn!</p>
+        </div>
+        {% endif %}
+
+        <!-- All Flashcards Grid / Management -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
+                <h3 class="text-sm font-bold text-white uppercase tracking-wider">Kho thẻ ghi nhớ hiện tại ({{ flashcards|length }})</h3>
+            </div>
+
+            {% if not flashcards %}
+            <div class="text-center py-8 text-slate-500 text-xs">
+                Chưa có thẻ ghi nhớ nào. Bấm <strong>"AI sinh thẻ"</strong> hoặc <strong>"Tạo thủ công"</strong> để bắt đầu ôn tập.
+            </div>
+            {% else %}
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {% for card in flashcards %}
+                <div class="bg-slate-800/60 border border-slate-800 hover:border-slate-700 rounded-xl p-4 flex flex-col justify-between transition">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[10px] font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20 truncate max-w-[150px]">
+                                {{ card.deck_name or 'Mặc định' }}
+                            </span>
+                            <span class="text-[10px] text-slate-400">
+                                Lần ôn: {{ card.next_review_date }}
+                            </span>
+                        </div>
+                        <h4 class="text-sm font-bold text-white mb-2 leading-snug">{{ card.front_text }}</h4>
+                        <p class="text-xs text-slate-400 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800/80 leading-relaxed">
+                            {{ card.back_text }}
+                        </p>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-800 text-[11px] text-slate-500">
+                        <span>Khoảng cách: <strong>{{ card.interval_days }} ngày</strong> (EF: {{ card.ease_factor }})</span>
+                        <form method="POST" action="{{ url_for('student_bp.delete_flashcard_endpoint', card_id=card.id) }}" onsubmit="return confirm('Bạn có chắc muốn xóa thẻ này?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="text-slate-500 hover:text-rose-400 transition" title="Xóa thẻ">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- TAB 2: NOTES -->
+    {% if tab == 'notes' %}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Note Creator Column -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl h-fit">
+            <h3 class="text-base font-bold text-white mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-pen-fancy text-indigo-400"></i>
+                <span>Tạo ghi chú mới</span>
+            </h3>
+
+            <form method="POST" action="{{ url_for('student_bp.create_note_endpoint') }}" class="space-y-4">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Học phần liên quan</label>
+                    <select name="course_id" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <option value="">Ghi chú chung (Không gán môn)</option>
+                        {% for c in courses %}
+                        <option value="{{ c.id }}">{{ c.code }} - {{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Tiêu đề ghi chú</label>
+                    <input type="text" name="title" required placeholder="Ví dụ: Công thức tính ma trận nghịch đảo..."
+                           class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Nội dung ghi chú</label>
+                    <textarea name="content" rows="6" required placeholder="Ghi chép nhanh các ý chính, mẹo làm bài, lưu ý từ giảng viên..."
+                              class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl p-3 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none leading-relaxed"></textarea>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <input type="checkbox" name="is_pinned" id="isPinnedCheck" value="1" class="rounded bg-slate-800 border-slate-700 text-indigo-600 focus:ring-indigo-500">
+                    <label for="isPinnedCheck" class="text-xs text-slate-300 font-medium cursor-pointer">Ghim ghi chú lên đầu</label>
+                </div>
+
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow-md">
+                    Lưu ghi chú
+                </button>
+            </form>
+        </div>
+
+        <!-- Notes List Column -->
+        <div class="lg:col-span-2 space-y-4">
+            {% if not notes %}
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center text-slate-500 text-xs">
+                <i class="fa-solid fa-note-sticky text-4xl mb-3 text-slate-600"></i>
+                <p>Bạn chưa có ghi chú nào. Hãy tạo ghi chú đầu tiên ở cột bên trái!</p>
+            </div>
+            {% else %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {% for note in notes %}
+                <div class="bg-slate-900 border {% if note.is_pinned %}border-amber-500/40 bg-gradient-to-br from-slate-900 via-amber-950/10 to-slate-900{% else %}border-slate-800{% endif %} rounded-2xl p-5 shadow-lg flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[10px] font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
+                                {{ note.course_code or 'Chung' }}
+                            </span>
+                            {% if note.is_pinned %}
+                            <span class="text-[10px] font-bold text-amber-400 flex items-center gap-1">
+                                <i class="fa-solid fa-thumbtack"></i> Đã ghim
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        <h4 class="text-base font-bold text-white mb-2 leading-snug">{{ note.title }}</h4>
+                        <div class="text-xs text-slate-300 whitespace-pre-line leading-relaxed mb-4 bg-slate-800/40 p-3 rounded-xl border border-slate-800">
+                            {{ note.content }}
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-3 border-t border-slate-800 text-[11px] text-slate-500">
+                        <span>{{ note.created_at[:16] }}</span>
+                        <form method="POST" action="{{ url_for('student_bp.delete_note_endpoint', note_id=note.id) }}" onsubmit="return confirm('Bạn có muốn xóa ghi chú này?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="text-slate-500 hover:text-rose-400 transition" title="Xóa ghi chú">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- TAB 3: POMODORO -->
+    {% if tab == 'pomodoro' %}
+    <div class="max-w-2xl mx-auto space-y-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl text-center">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-semibold mb-6">
+                <i class="fa-solid fa-stopwatch"></i>
+                <span>Pomodoro Focus Timer</span>
+            </div>
+
+            <!-- Big Circular Timer Display -->
+            <div class="my-6">
+                <div id="timerDisplay" class="text-6xl sm:text-7xl font-black text-white tracking-widest font-mono">
+                    25:00
+                </div>
+                <div id="timerStatus" class="text-xs text-slate-400 font-semibold uppercase tracking-widest mt-2">
+                    Sẵn sàng bắt đầu phiên tập trung
+                </div>
+            </div>
+
+            <!-- Timer Controls -->
+            <div class="flex items-center justify-center gap-3 my-6">
+                <button id="startTimerBtn" onclick="toggleTimer()" 
+                        class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition shadow-lg shadow-indigo-600/30 flex items-center gap-2">
+                    <i class="fa-solid fa-play" id="timerIcon"></i>
+                    <span id="timerBtnText">Bắt đầu tập trung</span>
+                </button>
+                <button onclick="resetTimer(25)" class="px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition border border-slate-700">
+                    25 Phút
+                </button>
+                <button onclick="resetTimer(50)" class="px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition border border-slate-700">
+                    50 Phút
+                </button>
+            </div>
+
+            <!-- Target Course Select & Notes -->
+            <div class="max-w-md mx-auto pt-4 border-t border-slate-800 text-left space-y-3">
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Môn học đang tập trung</label>
+                    <select id="pomoCourseSelect" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <option value="">Tự học chung / Kỹ năng</option>
+                        {% for c in courses %}
+                        <option value="{{ c.id }}">{{ c.code }} - {{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Ghi chú mục tiêu phiên này</label>
+                    <input type="text" id="pomoNotesInput" placeholder="Ví dụ: Ôn tập 10 thẻ ghi nhớ chương 2..."
+                           class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <button onclick="recordCompletedSession()" class="w-full py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-check"></i>
+                    <span>Hoàn thành & Ghi nhận phiên học</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal: Create Flashcard Manually -->
+<div id="createCardModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-plus text-indigo-400"></i>
+                <span>Tạo thẻ ghi nhớ mới</span>
+            </h3>
+            <button onclick="document.getElementById('createCardModal').classList.add('hidden')" class="text-slate-400 hover:text-white">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <form method="POST" action="{{ url_for('student_bp.create_flashcard_endpoint') }}" class="space-y-4">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Học phần</label>
+                <select name="course_id" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs">
+                    <option value="">Thẻ chung</option>
+                    {% for c in courses %}
+                    <option value="{{ c.id }}">{{ c.code }} - {{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Tên bộ thẻ (Deck)</label>
+                <input type="text" name="deck_name" value="Mặc định" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Mặt trước (Câu hỏi / Thuật ngữ)</label>
+                <textarea name="front_text" required rows="2" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl p-3 text-xs"></textarea>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Mặt sau (Định nghĩa / Đáp án)</label>
+                <textarea name="back_text" required rows="3" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl p-3 text-xs"></textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+                <button type="button" onclick="document.getElementById('createCardModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs">Hủy</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs">Tạo thẻ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: AI Generate Flashcards -->
+<div id="aiFlashcardModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-wand-magic-sparkles text-purple-400"></i>
+                <span>Trợ lý AI tạo thẻ ghi nhớ tự động</span>
+            </h3>
+            <button onclick="document.getElementById('aiFlashcardModal').classList.add('hidden')" class="text-slate-400 hover:text-white">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <form method="POST" action="{{ url_for('student_bp.ai_generate_flashcards_endpoint') }}" class="space-y-4">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Chọn học phần</label>
+                <select name="course_id" required class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs">
+                    {% for c in courses %}
+                    <option value="{{ c.id }}">{{ c.code }} - {{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Chủ đề hoặc nội dung cần AI tạo thẻ</label>
+                <textarea name="topic_prompt" rows="3" placeholder="Ví dụ: Định lý then chốt, cấu trúc dữ liệu cây và đồ thị..."
+                          class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl p-3 text-xs"></textarea>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Số lượng thẻ</label>
+                <select name="count" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs">
+                    <option value="5" selected>5 thẻ ghi nhớ</option>
+                    <option value="8">8 thẻ ghi nhớ</option>
+                    <option value="10">10 thẻ ghi nhớ</option>
+                </select>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+                <button type="button" onclick="document.getElementById('aiFlashcardModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs">Hủy</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-xs shadow-md">Bắt đầu sinh thẻ AI</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// Review Logic
+var dueCards = {{ due_flashcards|tojson|safe }};
+var currentCardIdx = 0;
+var isShowingFront = true;
+
+function renderCurrentCard() {
+    if (!dueCards || dueCards.length === 0 || currentCardIdx >= dueCards.length) {
+        window.location.reload();
+        return;
+    }
+    var card = dueCards[currentCardIdx];
+    document.getElementById('reviewCounter').innerText = "Thẻ " + (currentCardIdx + 1) + " / " + dueCards.length;
+    document.getElementById('cardDeck').innerText = card.deck_name || 'Mặc định';
+    isShowingFront = true;
+    document.getElementById('cardContent').innerText = card.front_text;
+    document.getElementById('cardSideLabel').innerHTML = '<i class="fa-solid fa-repeat"></i> Nhấn để lật đáp án';
+    document.getElementById('ratingControls').classList.add('hidden');
+}
+
+function flipCurrentCard() {
+    if (!dueCards || dueCards.length === 0) return;
+    var card = dueCards[currentCardIdx];
+    if (isShowingFront) {
+        document.getElementById('cardContent').innerText = card.back_text;
+        document.getElementById('cardSideLabel').innerHTML = '<i class="fa-solid fa-check text-emerald-400"></i> Mặt sau (Đáp án)';
+        document.getElementById('ratingControls').classList.remove('hidden');
+        isShowingFront = false;
+    } else {
+        document.getElementById('cardContent').innerText = card.front_text;
+        document.getElementById('cardSideLabel').innerHTML = '<i class="fa-solid fa-repeat"></i> Nhấn để lật đáp án';
+        document.getElementById('ratingControls').classList.add('hidden');
+        isShowingFront = true;
+    }
+}
+
+function submitReview(rating) {
+    if (!dueCards || dueCards.length === 0) return;
+    var card = dueCards[currentCardIdx];
+    fetch('/student/smart-study/flashcards/' + card.id + '/review', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({rating: rating})
+    })
+    .then(r => r.json())
+    .then(data => {
+        currentCardIdx++;
+        if (currentCardIdx < dueCards.length) {
+            renderCurrentCard();
+        } else {
+            alert('🎉 Hoàn thành xuất sắc toàn bộ thẻ ôn tập hôm nay!');
+            window.location.reload();
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        currentCardIdx++;
+        renderCurrentCard();
+    });
+}
+
+if (dueCards && dueCards.length > 0) {
+    renderCurrentCard();
+}
+
+// Pomodoro Timer Logic
+var timerSeconds = 25 * 60;
+var timerRunning = false;
+var timerInterval = null;
+
+function updateTimerDisplay() {
+    var m = Math.floor(timerSeconds / 60);
+    var s = timerSeconds % 60;
+    var mStr = m < 10 ? '0' + m : m;
+    var sStr = s < 10 ? '0' + s : s;
+    var disp = document.getElementById('timerDisplay');
+    if (disp) disp.innerText = mStr + ':' + sStr;
+}
+
+function toggleTimer() {
+    var btnText = document.getElementById('timerBtnText');
+    var icon = document.getElementById('timerIcon');
+    var status = document.getElementById('timerStatus');
+
+    if (timerRunning) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        if (btnText) btnText.innerText = 'Tiếp tục';
+        if (icon) icon.className = 'fa-solid fa-play';
+        if (status) status.innerText = 'Đang tạm dừng';
+    } else {
+        timerRunning = true;
+        if (btnText) btnText.innerText = 'Tạm dừng';
+        if (icon) icon.className = 'fa-solid fa-pause';
+        if (status) status.innerText = 'Đang trong phiên tập trung 🔥';
+
+        timerInterval = setInterval(function() {
+            if (timerSeconds > 0) {
+                timerSeconds--;
+                updateTimerDisplay();
+            } else {
+                clearInterval(timerInterval);
+                timerRunning = false;
+                alert('⏰ Đã hết giờ phiên Pomodoro! Nghỉ ngơi 5 phút trước khi bắt đầu phiên tiếp theo.');
+                recordCompletedSession();
+            }
+        }, 1000);
+    }
+}
+
+function resetTimer(minutes) {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    timerSeconds = minutes * 60;
+    updateTimerDisplay();
+    var btnText = document.getElementById('timerBtnText');
+    var icon = document.getElementById('timerIcon');
+    var status = document.getElementById('timerStatus');
+    if (btnText) btnText.innerText = 'Bắt đầu tập trung';
+    if (icon) icon.className = 'fa-solid fa-play';
+    if (status) status.innerText = 'Sẵn sàng (' + minutes + ' phút)';
+}
+
+function recordCompletedSession() {
+    var courseId = document.getElementById('pomoCourseSelect') ? document.getElementById('pomoCourseSelect').value : null;
+    var notes = document.getElementById('pomoNotesInput') ? document.getElementById('pomoNotesInput').value : '';
+    fetch('/student/smart-study/sessions/record', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            duration_minutes: 25,
+            course_id: courseId,
+            study_type: 'pomodoro',
+            notes: notes
+        })
+    })
+    .then(r => r.json())
+    .then(data => {
+        alert(data.message || 'Đã ghi nhận phiên học!');
+        window.location.reload();
+    });
+}
+</script>
+{% endblock %}

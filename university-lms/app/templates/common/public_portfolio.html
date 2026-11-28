@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ portfolio.full_name }} - Hồ sơ Năng lực Số (Portfolio)</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.min.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+    </style>
+</head>
+<body class="min-h-full bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Top Navigation Bar -->
+    <header class="border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-pink-500 flex items-center justify-center text-white text-base font-black shadow-md">
+                    U
+                </div>
+                <div>
+                    <span class="text-sm font-black text-white tracking-tight">University LMS</span>
+                    <span class="text-[10px] text-cyan-400 font-mono block -mt-1">Verified Digital Credentials</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <i class="fa-solid fa-circle-check text-[10px]"></i> Hồ sơ Đã Xác Thực
+                </span>
+                <a href="{{ url_for('common_bp.export_public_portfolio', student_id=portfolio.student_id) }}" download class="text-xs px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition">
+                    Xuất JSON (OB 3.0)
+                </a>
+                <a href="/" class="text-xs text-slate-400 hover:text-white transition">Cổng LMS</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+        <!-- Hero Profile Banner -->
+        <div class="bg-gradient-to-br from-slate-900 via-indigo-950/40 to-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-10 shadow-2xl relative overflow-hidden">
+            <div class="absolute -right-20 -top-20 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+                <div class="flex items-start gap-6">
+                    <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-gradient-to-tr from-cyan-500 via-indigo-500 to-pink-500 p-1 shadow-2xl shrink-0">
+                        <div class="w-full h-full rounded-[22px] bg-slate-900 flex items-center justify-center text-white text-4xl font-black">
+                            {{ portfolio.full_name[:2].upper() }}
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">{{ portfolio.full_name }}</h1>
+                            <span class="text-xs font-mono px-3 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                                {{ portfolio.student_code or 'SV' ~ portfolio.student_id }}
+                            </span>
+                        </div>
+                        <p class="text-cyan-400 font-semibold text-base mt-1">{{ portfolio.headline }}</p>
+                        <p class="text-slate-400 text-xs sm:text-sm mt-1">
+                            {{ portfolio.major_name or 'Công nghệ Thông tin' }} • {{ portfolio.department_name or 'Khoa CNTT' }}
+                        </p>
+                        <p class="text-slate-300 text-sm mt-3 max-w-2xl leading-relaxed">{{ portfolio.bio }}</p>
+
+                        <!-- Links -->
+                        <div class="flex items-center gap-4 mt-4">
+                            {% if portfolio.social_links.github %}
+                            <a href="{{ portfolio.social_links.github }}" target="_blank" class="text-slate-400 hover:text-white text-base transition flex items-center gap-1.5 text-xs font-semibold">
+                                <i class="fa-brands fa-github text-sm"></i> GitHub
+                            </a>
+                            {% endif %}
+                            {% if portfolio.social_links.linkedin %}
+                            <a href="{{ portfolio.social_links.linkedin }}" target="_blank" class="text-slate-400 hover:text-sky-400 text-base transition flex items-center gap-1.5 text-xs font-semibold">
+                                <i class="fa-brands fa-linkedin text-sm"></i> LinkedIn
+                            </a>
+                            {% endif %}
+                            {% if portfolio.social_links.website %}
+                            <a href="{{ portfolio.social_links.website }}" target="_blank" class="text-slate-400 hover:text-emerald-400 text-base transition flex items-center gap-1.5 text-xs font-semibold">
+                                <i class="fa-solid fa-globe text-sm"></i> Website
+                            </a>
+                            {% endif %}
+                            <span class="text-xs text-slate-500 font-mono ml-auto">
+                                <i class="fa-solid fa-eye text-slate-500 mr-1"></i> {{ portfolio.view_count }} lượt xem
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Competency Radar & Skills Breakdown -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left: Radar Chart -->
+            <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-md flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="text-base font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-compass-drafting text-cyan-400"></i>
+                            <span>Bản đồ Năng lực Chuẩn hóa</span>
+                        </h2>
+                        <span class="text-xs font-mono font-bold text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">
+                            {{ portfolio.competency_profile.summary.overall_score }}%
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400">Đánh giá theo chuẩn đầu ra ngành & xác nhận từ giảng viên.</p>
+                </div>
+
+                <div class="py-4 flex items-center justify-center min-h-[300px]">
+                    <canvas id="publicRadarChart" class="max-h-[300px]"></canvas>
+                </div>
+
+                <div class="pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+                    <span class="text-emerald-400 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i> {{ portfolio.competency_profile.summary.achieved }} kỹ năng đạt chuẩn</span>
+                    <span class="text-slate-500">Chuẩn 100%</span>
+                </div>
+            </div>
+
+            <!-- Right: Digital Badges -->
+            <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-md flex flex-col justify-between">
+                <div>
+                    <h2 class="text-base font-bold text-white flex items-center gap-2 mb-1">
+                        <i class="fa-solid fa-award text-pink-400"></i>
+                        <span>Huy hiệu Thành tích Số (Open Badges)</span>
+                    </h2>
+                    <p class="text-xs text-slate-400 mb-4">Các huy hiệu số có minh chứng xác thực từ hệ thống LMS đại học.</p>
+
+                    {% if portfolio.badges %}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {% for b in portfolio.badges %}
+                        <div class="bg-slate-800/40 border border-slate-800 p-3.5 rounded-2xl flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-xl flex items-center justify-center text-white text-xl shadow-md shrink-0"
+                                 style="background: {{ b.color_gradient }};">
+                                <i class="fa-solid {{ b.icon }}"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xs font-bold text-white">{{ b.name }}</h3>
+                                <p class="text-[11px] text-slate-400 line-clamp-1">{{ b.description }}</p>
+                                <p class="text-[10px] text-emerald-400 font-mono mt-0.5">
+                                    <i class="fa-solid fa-calendar-check mr-1"></i>{{ b.awarded_at[:10] }}
+                                </p>
+                                <div class="mt-1 flex items-center gap-2 text-[10px]">
+                                    <a href="{{ url_for('common_bp.verify_badge_page', student_badge_id=b.id) }}" target="_blank" class="text-cyan-400 hover:underline font-semibold">Xác minh OB 3.0</a>
+                                    <a href="{{ url_for('common_bp.interop_export_open_badges_30', student_badge_id=b.id) }}" class="text-slate-400 hover:text-white font-mono">JSON-VC</a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-10 bg-slate-800/30 rounded-2xl border border-dashed border-slate-800">
+                        <p class="text-xs text-slate-400">Chưa có huy hiệu nào được công bố.</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
+                    <span>Mã hóa bảo mật chuỗi khối (LMS Blockchain-ready)</span>
+                    <span class="text-indigo-400"><i class="fa-solid fa-lock text-[10px] mr-1"></i>Huy hiệu chống giả mạo</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Portfolio Items (Projects, Research, Certificates) -->
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-md">
+            <h2 class="text-lg font-bold text-white flex items-center gap-2 mb-1">
+                <i class="fa-solid fa-cubes-stacked text-indigo-400"></i>
+                <span>Dự án & Sản phẩm Nổi bật</span>
+            </h2>
+            <p class="text-xs text-slate-400 mb-6">Minh chứng năng lực thực chiến qua các đồ án và công trình.</p>
+
+            {% if portfolio['items'] %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {% for it in portfolio['items'] %}
+                <div class="bg-slate-800/40 border border-slate-800 rounded-2xl p-5 hover:border-slate-700 transition flex flex-col justify-between relative">
+                    {% if it.is_pinned %}
+                    <span class="absolute top-4 right-4 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
+                        <i class="fa-solid fa-star text-[9px]"></i> Nổi bật
+                    </span>
+                    {% endif %}
+
+                    <div>
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-cyan-400 border border-slate-700">
+                                {{ it.item_type }}
+                            </span>
+                            <span class="text-[10px] text-slate-500 font-mono">{{ it.created_at[:10] }}</span>
+                        </div>
+
+                        <h3 class="text-sm font-bold text-white">{{ it.title }}</h3>
+                        <p class="text-xs text-slate-300 mt-2 leading-relaxed">{{ it.description }}</p>
+
+                        <!-- Skills -->
+                        {% if it.skills %}
+                        <div class="flex flex-wrap gap-1.5 mt-3">
+                            {% for s in it.skills %}
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+                                {{ s }}
+                            </span>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% if it.link_url %}
+                    <div class="mt-4 pt-3 border-t border-slate-800/80">
+                        <a href="{{ it.link_url }}" target="_blank" class="text-xs text-cyan-400 hover:text-cyan-300 font-bold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                            <span>Xem mã nguồn / Demo sản phẩm</span>
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-10 bg-slate-800/30 rounded-2xl border border-dashed border-slate-800">
+                <p class="text-xs text-slate-400">Sinh viên đang cập nhật các dự án.</p>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800/80 py-6 text-center text-xs text-slate-500">
+        <p>© 2026 University LMS Smart Learning Ecosystem. Mọi minh chứng học tập được chứng thực bởi Trường Đại học.</p>
+    </footer>
+
+    <script>
+        const radarData = {{ portfolio.competency_profile.radar_data | tojson }};
+        const ctx = document.getElementById('publicRadarChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: radarData.labels,
+                datasets: [
+                    {
+                        label: 'Năng lực sinh viên',
+                        data: radarData.values,
+                        backgroundColor: 'rgba(6, 182, 212, 0.25)',
+                        borderColor: 'rgb(6, 182, 212)',
+                        pointBackgroundColor: 'rgb(6, 182, 212)',
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'Chuẩn đầu ra',
+                        data: radarData.target,
+                        backgroundColor: 'rgba(148, 163, 184, 0.05)',
+                        borderColor: 'rgba(148, 163, 184, 0.3)',
+                        borderDash: [3, 3],
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
+                        grid: { color: 'rgba(255, 255, 255, 0.08)' },
+                        pointLabels: { color: '#cbd5e1', font: { size: 10, weight: '600' } },
+                        ticks: { display: false, max: 100, min: 0 }
+                    }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+    </script>
+</body>
+</html>

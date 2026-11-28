@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+
+{% block title %}Luyện thi thích ứng thông minh - LMS Smart Learning{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-slate-900 via-purple-950 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-semibold mb-2">
+                    <i class="fa-solid fa-vial-circle-check"></i>
+                    <span>Adaptive Practice Testing (CAT)</span>
+                </div>
+                <h1 class="text-2xl font-black text-white tracking-tight">Luyện thi thích ứng thông minh</h1>
+                <p class="text-slate-400 text-sm mt-1">Hệ thống tự động tăng giảm độ khó theo từng câu trả lời để đo lường chính xác năng lực thực tế</p>
+            </div>
+
+            <!-- Course Select & Start Button -->
+            <div id="startSection" class="flex flex-col sm:flex-row items-center gap-3">
+                <select id="practiceCourseSelect" class="bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-xs focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                    {% for c in courses %}
+                    <option value="{{ c.id }}">{{ c.code }} - {{ c.name }}</option>
+                    {% endfor %}
+                </select>
+                <button onclick="startPracticeSession()" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition flex items-center gap-2 shadow-lg shadow-purple-600/30">
+                    <i class="fa-solid fa-play"></i>
+                    <span>Bắt đầu luyện thi</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Test Player Box (Hidden initially) -->
+    <div id="testPlayer" class="hidden bg-slate-900 border border-purple-500/30 rounded-2xl p-6 sm:p-8 shadow-2xl relative space-y-6">
+        <!-- Test Progress Bar & Status -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+            <div class="flex items-center gap-3">
+                <span id="stepBadge" class="px-3 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 text-xs font-black">
+                    Câu 1 / 10
+                </span>
+                <span id="diffBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                    Độ khó: MEDIUM
+                </span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-400 font-mono">
+                <i class="fa-solid fa-stopwatch text-purple-400"></i>
+                <span id="qTimer">Thời gian: 0s</span>
+            </div>
+        </div>
+
+        <!-- Question Text -->
+        <div>
+            <h2 id="qText" class="text-lg sm:text-xl font-bold text-white leading-relaxed">
+                Đang tải nội dung câu hỏi...
+            </h2>
+        </div>
+
+        <!-- Options Container -->
+        <div id="optionsContainer" class="space-y-3"></div>
+
+        <!-- Feedback & Explanation Box (shows after answering) -->
+        <div id="feedbackBox" class="hidden rounded-xl p-4 text-xs border space-y-2"></div>
+
+        <!-- Next / Action Button -->
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+            <button id="nextBtn" onclick="nextQuestionAction()" class="hidden px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition flex items-center gap-2 shadow-lg">
+                <span id="nextBtnText">Câu hỏi tiếp theo</span>
+                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Recent Sessions History -->
+    <div id="historySection" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+        <h3 class="text-sm font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-clock-rotate-left text-purple-400"></i>
+            <span>Lịch sử các phiên luyện thi thích ứng gần đây</span>
+        </h3>
+
+        {% if not recent_sessions %}
+        <div class="text-center py-8 text-slate-500 text-xs">
+            Bạn chưa thực hiện phiên luyện thi thích ứng nào. Hãy chọn học phần và bấm <strong>"Bắt đầu luyện thi"</strong>!
+        </div>
+        {% else %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                    <tr class="border-b border-slate-800 text-slate-400 uppercase tracking-wider font-semibold">
+                        <th class="py-3 px-4">Thời gian</th>
+                        <th class="py-3 px-4">Học phần</th>
+                        <th class="py-3 px-4">Độ thông thạo (Mastery)</th>
+                        <th class="py-3 px-4">Đúng/Tổng</th>
+                        <th class="py-3 px-4">Trạng thái</th>
+                        <th class="py-3 px-4 text-right">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60">
+                    {% for s in recent_sessions %}
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="py-3.5 px-4 text-slate-400">{{ s.started_at[:16] }}</td>
+                        <td class="py-3.5 px-4 font-bold text-white">{{ s.course_code }} - {{ s.course_name }}</td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-black {% if s.final_mastery_pct >= 80 %}text-emerald-400{% elif s.final_mastery_pct >= 50 %}text-indigo-400{% else %}text-rose-400{% endif %}">
+                                {{ s.final_mastery_pct }}%
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-300 font-bold">
+                            {{ s.correct_count }} / {{ s.total_questions }}
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold {% if s.status == 'COMPLETED' %}bg-emerald-500/10 text-emerald-400 border border-emerald-500/20{% else %}bg-amber-500/10 text-amber-400 border border-amber-500/20{% endif %}">
+                                {{ 'Hoàn thành' if s.status == 'COMPLETED' else 'Đang làm' }}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right">
+                            <a href="{{ url_for('student_bp.adaptive_practice_report_view', session_id=s.id) }}" class="text-purple-400 hover:text-purple-300 font-bold">
+                                Xem báo cáo & Giải thích <i class="fa-solid fa-arrow-right text-[10px] ml-1"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+var currentSessionId = null;
+var currentQuestionId = null;
+var nextQuestionData = null;
+var isFinal = false;
+var timerInterval = null;
+var questionElapsed = 0;
+
+function startPracticeSession() {
+    var courseId = document.getElementById('practiceCourseSelect').value;
+    fetch('/student/practice/adaptive/start', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({course_id: courseId, total_questions: 10})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.session_id && data.question) {
+            currentSessionId = data.session_id;
+            document.getElementById('startSection').classList.add('hidden');
+            document.getElementById('historySection').classList.add('hidden');
+            document.getElementById('testPlayer').classList.remove('hidden');
+            renderQuestion(data.question, data.current_step, data.total_questions, data.current_difficulty);
+        } else {
+            alert('Không thể bắt đầu phiên luyện tập.');
+        }
+    });
+}
+
+function renderQuestion(q, step, total, difficulty) {
+    currentQuestionId = q.id;
+    nextQuestionData = null;
+    isFinal = false;
+    questionElapsed = 0;
+    clearInterval(timerInterval);
+
+    timerInterval = setInterval(function() {
+        questionElapsed++;
+        document.getElementById('qTimer').innerText = 'Thời gian: ' + questionElapsed + 's';
+    }, 1000);
+
+    document.getElementById('stepBadge').innerText = 'Câu ' + step + ' / ' + total;
+    var diffBadge = document.getElementById('diffBadge');
+    diffBadge.innerText = 'Độ khó: ' + difficulty;
+    if (difficulty === 'EASY') {
+        diffBadge.className = 'px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+    } else if (difficulty === 'HARD') {
+        diffBadge.className = 'px-2.5 py-0.5 rounded-lg text-xs font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20';
+    } else {
+        diffBadge.className = 'px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20';
+    }
+
+    document.getElementById('qText').innerText = q.question_text;
+    document.getElementById('feedbackBox').classList.add('hidden');
+    document.getElementById('nextBtn').classList.add('hidden');
+
+    var container = document.getElementById('optionsContainer');
+    container.innerHTML = '';
+
+    q.options.forEach(function(opt, idx) {
+        var optBtn = document.createElement('button');
+        optBtn.className = 'w-full text-left p-4 rounded-xl border border-slate-800 bg-slate-800/40 hover:bg-slate-800 hover:border-purple-500 text-xs sm:text-sm text-slate-200 font-medium transition flex items-center gap-3';
+        optBtn.innerHTML = '<span class="w-6 h-6 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold text-white flex-shrink-0">' +
+                           String.fromCharCode(65 + idx) + '</span><span class="flex-1">' + opt + '</span>';
+        optBtn.onclick = function() { submitAnswer(idx); };
+        container.appendChild(optBtn);
+    });
+}
+
+function submitAnswer(chosenIdx) {
+    clearInterval(timerInterval);
+    // Disable all options
+    var buttons = document.getElementById('optionsContainer').getElementsByTagName('button');
+    for (var i = 0; i < buttons.length; i++) {
+        buttons[i].disabled = true;
+    }
+
+    fetch('/student/practice/adaptive/submit', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            session_id: currentSessionId,
+            question_id: currentQuestionId,
+            selected_answer: chosenIdx,
+            response_time: questionElapsed
+        })
+    })
+    .then(r => r.json())
+    .then(data => {
+        showInstantFeedback(data);
+    });
+}
+
+function showInstantFeedback(data) {
+    var fbBox = document.getElementById('feedbackBox');
+    fbBox.classList.remove('hidden');
+
+    if (data.is_correct) {
+        fbBox.className = "rounded-xl p-4 text-xs border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 space-y-1";
+        fbBox.innerHTML = '<div class="font-bold text-sm flex items-center gap-1.5"><i class="fa-solid fa-circle-check"></i> Chính xác! Thuật toán CAT sẽ tăng độ thử thách ở câu tiếp theo.</div>' +
+                          (data.explanation ? '<p class="text-slate-300 mt-1"><strong>Giải thích:</strong> ' + data.explanation + '</p>' : '');
+    } else {
+        fbBox.className = "rounded-xl p-4 text-xs border border-rose-500/30 bg-rose-500/10 text-rose-300 space-y-1";
+        fbBox.innerHTML = '<div class="font-bold text-sm flex items-center gap-1.5"><i class="fa-solid fa-circle-xmark"></i> Chưa chính xác! Thuật toán CAT sẽ điều chỉnh câu hỏi để củng cố nền tảng.</div>' +
+                          (data.explanation ? '<p class="text-slate-300 mt-1"><strong>Giải thích chi tiết:</strong> ' + data.explanation + '</p>' : '');
+    }
+
+    var nextBtn = document.getElementById('nextBtn');
+    var nextText = document.getElementById('nextBtnText');
+    nextBtn.classList.remove('hidden');
+
+    if (data.is_finished) {
+        isFinal = true;
+        nextText.innerText = "Xem Báo cáo Đánh giá Năng lực";
+    } else {
+        isFinal = false;
+        nextText.innerText = "Câu hỏi tiếp theo";
+        nextQuestionData = data;
+    }
+}
+
+function nextQuestionAction() {
+    if (isFinal) {
+        window.location.href = '/student/practice/adaptive/report/' + currentSessionId;
+    } else if (nextQuestionData && nextQuestionData.next_question) {
+        renderQuestion(nextQuestionData.next_question, nextQuestionData.current_step, nextQuestionData.total_questions, nextQuestionData.next_difficulty);
+    }
+}
+</script>
+{% endblock %}

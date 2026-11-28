@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Báo cáo Kết quả Luyện thi Thích ứng - LMS Smart Learning{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-slate-900 via-purple-950 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-semibold mb-2">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Adaptive Testing Report</span>
+                </div>
+                <h1 class="text-2xl font-black text-white tracking-tight">Báo cáo Năng lực & Đánh giá Thích ứng</h1>
+                <p class="text-slate-400 text-sm mt-1">Học phần: {{ report.course_code }} - {{ report.course_name }} | Thời gian: {{ report.started_at[:16] }}</p>
+            </div>
+
+            <a href="{{ url_for('student_bp.adaptive_practice') }}" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition flex items-center gap-2 shadow-lg">
+                <i class="fa-solid fa-rotate-right"></i>
+                <span>Thực hiện phiên mới</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Metrics -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <div class="text-slate-400 text-xs font-semibold mb-2">Mức độ thông thạo (Mastery Score)</div>
+            <div class="text-4xl font-black {% if report.final_mastery_pct >= 80 %}text-emerald-400{% elif report.final_mastery_pct >= 50 %}text-indigo-400{% else %}text-rose-400{% endif %}">
+                {{ report.final_mastery_pct }}%
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">Đo lường năng lực theo thuật toán CAT</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <div class="text-slate-400 text-xs font-semibold mb-2">Số câu trả lời đúng</div>
+            <div class="text-4xl font-black text-white">
+                {{ report.correct_count }} <span class="text-lg text-slate-500 font-medium">/ {{ report.total_questions }}</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">Đạt {{ (report.correct_count / report.total_questions * 100)|round(0) }}% độ chính xác</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <div class="text-slate-400 text-xs font-semibold mb-2">Mức độ thử thách đạt được</div>
+            <div class="text-2xl font-black text-purple-400 mt-2">
+                {{ report.current_difficulty }}
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">Độ khó câu hỏi ở chặng về đích</p>
+        </div>
+    </div>
+
+    <!-- Recommendations Box -->
+    {% if report.recommendations %}
+    <div class="bg-slate-900 border border-purple-500/30 rounded-2xl p-6 shadow-xl">
+        <h3 class="text-sm font-bold text-white uppercase tracking-wider mb-2 flex items-center gap-2">
+            <i class="fa-solid fa-wand-magic-sparkles text-purple-400"></i>
+            <span>Chỉ dẫn củng cố kiến thức từ Trợ lý AI</span>
+        </h3>
+        <ul class="space-y-2 text-xs text-slate-300">
+            {% for rec in report.recommendations %}
+            <li class="flex items-start gap-2 bg-slate-800/40 p-3 rounded-xl border border-slate-800">
+                <i class="fa-solid fa-lightbulb text-amber-400 mt-0.5"></i>
+                <span>{{ rec }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <!-- Detailed Answers Review -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+        <h3 class="text-sm font-bold text-white uppercase tracking-wider mb-4">Chi tiết từng câu hỏi & Lời giải</h3>
+
+        {% for a in report.answers %}
+        <div class="p-4 rounded-xl border {% if a.is_correct %}bg-emerald-500/5 border-emerald-500/20{% else %}bg-rose-500/5 border-rose-500/20{% endif %} space-y-2">
+            <div class="flex items-center justify-between text-xs">
+                <div class="flex items-center gap-2">
+                    <span class="font-bold text-white">Câu {{ loop.index }}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300">Độ khó: {{ a.difficulty_at_step }}</span>
+                </div>
+                <span class="font-bold {% if a.is_correct %}text-emerald-400{% else %}text-rose-400{% endif %}">
+                    {% if a.is_correct %}<i class="fa-solid fa-check mr-1"></i> Đúng{% else %}<i class="fa-solid fa-xmark mr-1"></i> Sai{% endif %}
+                </span>
+            </div>
+            <p class="text-xs font-bold text-slate-200">{{ a.question_text }}</p>
+            {% if a.explanation %}
+            <div class="text-[11px] text-slate-400 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800">
+                <strong class="text-slate-300">Giải thích:</strong> {{ a.explanation }}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

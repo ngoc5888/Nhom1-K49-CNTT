@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+
+{% block title %}Lịch học & Công việc Thông minh - LMS Smart Learning{% endblock %}
+{% block header_title %}Lịch học & Công việc Thông minh (Smart Calendar){% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header Banner -->
+    <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold mb-2">
+                    <i class="fa-solid fa-calendar-days"></i>
+                    <span>Smart Calendar & Time Management</span>
+                </div>
+                <h1 class="text-2xl font-black text-white tracking-tight">Lịch Học, Lịch Thi & Deadline</h1>
+                <p class="text-slate-400 text-sm mt-1">Đồng bộ lịch học phần, hạn nộp bài tập, lịch thi và sự kiện cá nhân trên một giao diện thống nhất.</p>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <a href="{{ url_for('common_bp.calendar_export_ics') }}" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition border border-slate-700 flex items-center gap-2">
+                    <i class="fa-solid fa-file-export text-cyan-400"></i>
+                    <span>Xuất iCal (.ics)</span>
+                </a>
+                <button onclick="openAddEventModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition flex items-center gap-2 shadow-lg shadow-indigo-600/30">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Thêm sự kiện cá nhân</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter & Legend Bar -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
+        <!-- Course Filter -->
+        <div class="flex items-center gap-3">
+            <span class="text-slate-400 font-bold uppercase tracking-wider shrink-0">Lọc theo môn:</span>
+            <select onchange="window.location.href='{{ url_for('common_bp.calendar_view') }}?course_id=' + this.value"
+                    class="bg-slate-800 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                <option value="">-- Tất cả các môn học --</option>
+                {% for c in user_courses %}
+                <option value="{{ c.id }}" {% if selected_course_id == c.id %}selected{% endif %}>
+                    {{ c.code }} - {{ c.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Legend / Chú thích -->
+        <div class="flex items-center gap-4 flex-wrap">
+            <span class="flex items-center gap-1.5 text-slate-300">
+                <span class="w-3 h-3 rounded-md bg-rose-500 inline-block"></span> Hạn nộp bài tập
+            </span>
+            <span class="flex items-center gap-1.5 text-slate-300">
+                <span class="w-3 h-3 rounded-md bg-purple-500 inline-block"></span> Lịch thi & kiểm tra
+            </span>
+            <span class="flex items-center gap-1.5 text-slate-300">
+                <span class="w-3 h-3 rounded-md bg-indigo-500 inline-block"></span> Sự kiện cá nhân
+            </span>
+        </div>
+    </div>
+
+    <!-- Calendar Grid / Events Timeline List -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Upcoming Events Timeline (5 cols) -->
+        <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-md flex flex-col justify-between">
+            <div>
+                <h2 class="text-base font-bold text-white flex items-center gap-2 mb-4">
+                    <i class="fa-solid fa-clock text-indigo-400"></i>
+                    <span>Sự kiện & Deadline Sắp tới ({{ events | length }})</span>
+                </h2>
+
+                {% if events %}
+                <div class="space-y-3 max-h-[580px] overflow-y-auto pr-1">
+                    {% for ev in events %}
+                    <div class="bg-slate-800/40 border border-slate-800 p-4 rounded-xl hover:border-slate-700 transition relative group">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-start gap-3">
+                                <div class="w-2.5 h-10 rounded-full shrink-0" style="background-color: {{ ev.color }};"></div>
+                                <div>
+                                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded font-mono"
+                                          style="color: {{ ev.color }}; background: {{ ev.color }}20;">
+                                        {{ ev.event_type }}
+                                    </span>
+                                    <h4 class="text-xs font-bold text-white mt-1 group-hover:text-indigo-300 transition">{{ ev.title }}</h4>
+                                    <p class="text-[11px] text-slate-400 mt-1 line-clamp-2 leading-relaxed">{{ ev.description }}</p>
+                                    <p class="text-[10px] text-slate-500 font-mono mt-2 flex items-center gap-1.5">
+                                        <i class="fa-regular fa-clock"></i>
+                                        <span>{{ ev.start.replace('T', ' ')[:16] }}</span>
+                                    </p>
+                                </div>
+                            </div>
+
+                            {% if ev.event_type == 'personal' and ev.raw_id %}
+                            <button onclick="deleteEvent({{ ev.raw_id }})" class="text-slate-500 hover:text-rose-400 text-xs p-1 transition" title="Xóa">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                            {% elif ev.url %}
+                            <a href="{{ ev.url }}" class="text-indigo-400 hover:text-indigo-300 text-xs font-semibold shrink-0" title="Đến trang">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-16">
+                    <i class="fa-solid fa-calendar-check text-slate-600 text-4xl mb-3"></i>
+                    <p class="text-xs text-slate-400">Không có sự kiện hoặc deadline nào trong danh mục đã chọn.</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-slate-500 flex items-center justify-between">
+                <span>Tự động cập nhật theo thời gian thực</span>
+                <span class="text-indigo-400"><i class="fa-solid fa-check mr-1"></i>Đã đồng bộ</span>
+            </div>
+        </div>
+
+        <!-- Right: Interactive Calendar Widget (7 cols) -->
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-md flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-calendar text-cyan-400"></i>
+                        <span id="calendarMonthYear">Tháng 11, 2026</span>
+                    </h2>
+                    <div class="flex items-center gap-1">
+                        <button onclick="changeMonth(-1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">
+                            <i class="fa-solid fa-chevron-left text-xs"></i>
+                        </button>
+                        <button onclick="changeMonth(1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">
+                            <i class="fa-solid fa-chevron-right text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Calendar Days Grid -->
+                <div class="grid grid-cols-7 gap-1 text-center text-xs font-bold text-slate-400 mb-2 py-2 border-b border-slate-800">
+                    <div>T2</div>
+                    <div>T3</div>
+                    <div>T4</div>
+                    <div>T5</div>
+                    <div>T6</div>
+                    <div>T7</div>
+                    <div class="text-rose-400">CN</div>
+                </div>
+
+                <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 text-xs min-h-[360px]">
+                    <!-- Generated via JavaScript -->
+                </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500 inline-block"></span> Ngày hiện tại</span>
+                <span>Nhấp vào ngày để xem chi tiết</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Add Personal Event -->
+<div id="addEventModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+        <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-calendar-plus text-indigo-400"></i>
+                <span>Thêm Sự kiện Cá nhân Mới</span>
+            </h3>
+            <button onclick="closeAddEventModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form id="addEventForm" onsubmit="submitNewEvent(event)" class="p-5 space-y-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Tiêu đề sự kiện / Nhiệm vụ</label>
+                <input type="text" id="evTitle" placeholder="VD: Ôn tập chương 3 Cơ sở dữ liệu" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none" required>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Thời gian bắt đầu</label>
+                    <input type="datetime-local" id="evStart" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none" required>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Thời gian kết thúc</label>
+                    <input type="datetime-local" id="evEnd" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Môn học liên quan (tùy chọn)</label>
+                    <select id="evCourse" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <option value="">-- Không gắn môn --</option>
+                        {% for c in user_courses %}
+                        <option value="{{ c.id }}">{{ c.code }} - {{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Màu đánh dấu</label>
+                    <select id="evColor" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <option value="#6366f1">Indigo (Mặc định)</option>
+                        <option value="#06b6d4">Cyan (Học tập)</option>
+                        <option value="#10b981">Green (Quan trọng)</option>
+                        <option value="#f59e0b">Amber (Nhắc nhở)</option>
+                        <option value="#ec4899">Pink (Cá nhân)</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Ghi chú chi tiết</label>
+                <textarea id="evDesc" rows="2" placeholder="Ghi chú nội dung cần chuẩn bị..." class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+            </div>
+            <div class="pt-4 border-t border-slate-800 flex justify-end gap-2">
+                <button type="button" onclick="closeAddEventModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Hủy</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Lưu sự kiện</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const allEvents = {{ events | tojson }};
+    let currentYear = 2026;
+    let currentMonth = 10; // 0-indexed, 10 = November
+
+    function openAddEventModal() { document.getElementById('addEventModal').classList.remove('hidden'); }
+    function closeAddEventModal() { document.getElementById('addEventModal').classList.add('hidden'); }
+
+    async function submitNewEvent(e) {
+        e.preventDefault();
+        const payload = {
+            title: document.getElementById('evTitle').value,
+            start_time: document.getElementById('evStart').value.replace('T', ' ') + ':00',
+            end_time: document.getElementById('evEnd').value ? document.getElementById('evEnd').value.replace('T', ' ') + ':00' : null,
+            course_id: document.getElementById('evCourse').value,
+            color: document.getElementById('evColor').value,
+            description: document.getElementById('evDesc').value
+        };
+
+        const res = await fetch('{{ url_for("common_bp.api_calendar_events") }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.success) {
+            window.location.reload();
+        } else {
+            alert(data.message || 'Lỗi thêm sự kiện');
+        }
+    }
+
+    async function deleteEvent(eventId) {
+        if (!confirm('Bạn có chắc muốn xóa sự kiện cá nhân này?')) return;
+        const res = await fetch(`/api/calendar/events/${eventId}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.success) {
+            window.location.reload();
+        } else {
+            alert(data.message || 'Lỗi khi xóa sự kiện');
+        }
+    }
+
+    function renderCalendar() {
+        const monthNames = ["Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6", "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"];
+        document.getElementById('calendarMonthYear').textContent = `${monthNames[currentMonth]}, ${currentYear}`;
+
+        const grid = document.getElementById('calendarGrid');
+        grid.innerHTML = '';
+
+        const firstDay = new Date(currentYear, currentMonth, 1).getDay(); // 0 is Sun
+        const startOffset = (firstDay === 0 ? 6 : firstDay - 1); // convert to Mon-Sun
+        const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+        // Empty cells for previous month
+        for (let i = 0; i < startOffset; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'p-2 rounded-xl bg-slate-950/20 text-slate-700 min-h-[64px] border border-slate-900';
+            grid.appendChild(cell);
+        }
+
+        // Days
+        for (let day = 1; day <= daysInMonth; day++) {
+            const cell = document.createElement('div');
+            const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const dayEvents = allEvents.filter(ev => ev.start.startsWith(dateStr));
+
+            const isToday = (day === 11 && currentMonth === 10 && currentYear === 2026);
+            cell.className = `p-2 rounded-xl min-h-[64px] border transition flex flex-col justify-between ${
+                isToday ? 'bg-indigo-950/50 border-indigo-500 shadow-sm' : 'bg-slate-800/40 border-slate-800/80 hover:border-slate-700'
+            }`;
+
+            let dotsHtml = '';
+            dayEvents.slice(0, 3).forEach(ev => {
+                dotsHtml += `<div class="w-full text-[9px] truncate px-1 rounded font-mono font-medium" style="background: ${ev.color}30; color: ${ev.color}">${ev.title}</div>`;
+            });
+            if (dayEvents.length > 3) {
+                dotsHtml += `<div class="text-[8px] text-slate-400">+${dayEvents.length - 3} sự kiện</div>`;
+            }
+
+            cell.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <span class="font-bold ${isToday ? 'text-indigo-400 font-black' : 'text-slate-300'}">${day}</span>
+                    ${dayEvents.length > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>` : ''}
+                </div>
+                <div class="space-y-1 mt-1">${dotsHtml}</div>
+            `;
+            grid.appendChild(cell);
+        }
+    }
+
+    function changeMonth(delta) {
+        currentMonth += delta;
+        if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+        if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+        renderCalendar();
+    }
+
+    renderCalendar();
+</script>
+{% endblock %}

@@ -1,0 +1,374 @@
+{% extends "base.html" %}
+
+{% block title %}Hồ sơ số (Digital Portfolio) - LMS Smart Learning{% endblock %}
+{% block header_title %}Hồ sơ Năng lực Số (Portfolio){% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Profile Card Header -->
+    <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 w-72 h-72 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+            <div class="flex items-start gap-5">
+                <div class="relative">
+                    <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 p-1 shadow-lg">
+                        <div class="w-full h-full rounded-xl bg-slate-900 flex items-center justify-center text-white text-3xl font-black">
+                            {{ user.full_name[:2].upper() }}
+                        </div>
+                    </div>
+                    {% if portfolio.is_public == 1 %}
+                    <span class="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500 text-white flex items-center gap-1 shadow">
+                        <i class="fa-solid fa-globe text-[9px]"></i> Công khai
+                    </span>
+                    {% else %}
+                    <span class="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-600 text-slate-200 flex items-center gap-1 shadow">
+                        <i class="fa-solid fa-lock text-[9px]"></i> Riêng tư
+                    </span>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <h1 class="text-2xl font-black text-white tracking-tight">{{ user.full_name }}</h1>
+                        <span class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                            MSSV: {{ user.student_code or 'SV' ~ user.id }}
+                        </span>
+                    </div>
+                    <p class="text-indigo-400 font-semibold text-sm mt-1">{{ portfolio.headline or 'Sinh viên CNTT & Kỹ thuật phần mềm' }}</p>
+                    <p class="text-slate-400 text-xs sm:text-sm mt-2 max-w-2xl leading-relaxed">{{ portfolio.bio or 'Chào mừng bạn đến với Hồ sơ Năng lực số của tôi!' }}</p>
+
+                    <!-- Social / Links -->
+                    <div class="flex items-center gap-3 mt-3">
+                        {% if portfolio.social_links.github %}
+                        <a href="{{ portfolio.social_links.github }}" target="_blank" class="text-slate-400 hover:text-white text-sm transition">
+                            <i class="fa-brands fa-github"></i>
+                        </a>
+                        {% endif %}
+                        {% if portfolio.social_links.linkedin %}
+                        <a href="{{ portfolio.social_links.linkedin }}" target="_blank" class="text-slate-400 hover:text-sky-400 text-sm transition">
+                            <i class="fa-brands fa-linkedin"></i>
+                        </a>
+                        {% endif %}
+                        {% if portfolio.social_links.website %}
+                        <a href="{{ portfolio.social_links.website }}" target="_blank" class="text-slate-400 hover:text-emerald-400 text-sm transition">
+                            <i class="fa-solid fa-globe"></i>
+                        </a>
+                        {% endif %}
+                        <span class="text-[11px] text-slate-500 font-mono ml-2">
+                            <i class="fa-solid fa-eye text-slate-500 mr-1"></i> {{ portfolio.view_count or 0 }} lượt xem
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex flex-wrap md:flex-col gap-2 shrink-0">
+                <button onclick="openEditProfileModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition border border-slate-700 flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square text-amber-400"></i>
+                    <span>Chỉnh sửa hồ sơ</span>
+                </button>
+                <button onclick="copyPublicLink()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold transition flex items-center gap-2 shadow-lg shadow-indigo-600/30">
+                    <i class="fa-solid fa-share-nodes"></i>
+                    <span>Sao chép link công khai</span>
+                </button>
+                {% if portfolio.is_public == 1 %}
+                <a href="{{ url_for('common_bp.public_portfolio', student_id=user.id) }}" target="_blank" class="px-4 py-2 rounded-xl text-center text-xs text-indigo-400 hover:text-indigo-300 font-semibold transition">
+                    <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> Xem giao diện khách
+                </a>
+                <a href="{{ url_for('common_bp.export_public_portfolio', student_id=user.id) }}" download="portfolio_{{ user.id }}.json" class="px-4 py-2 rounded-xl text-center text-xs bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/30 font-semibold transition">
+                    <i class="fa-solid fa-file-export mr-1"></i> Xuất JSON + OB 3.0
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-5 hover:border-slate-700 transition">
+            <div class="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+                <span>Dự án & Minh chứng</span>
+                <i class="fa-solid fa-folder-closed text-indigo-400"></i>
+            </div>
+            <div class="flex items-baseline gap-2">
+                <span class="text-3xl font-black text-white">{{ portfolio['items'] | length }}</span>
+                <span class="text-xs text-slate-400 font-medium">mục</span>
+            </div>
+        </div>
+
+        <div class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-5 hover:border-slate-700 transition">
+            <div class="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+                <span>Huy hiệu số đạt được</span>
+                <i class="fa-solid fa-award text-pink-400"></i>
+            </div>
+            <div class="flex items-baseline gap-2">
+                <span class="text-3xl font-black text-pink-400">{{ badges | length }}</span>
+                <span class="text-xs text-slate-400 font-medium">huy hiệu</span>
+            </div>
+        </div>
+
+        <div class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-5 hover:border-slate-700 transition">
+            <div class="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+                <span>Điểm Năng lực trung bình</span>
+                <i class="fa-solid fa-compass-drafting text-cyan-400"></i>
+            </div>
+            <div class="flex items-baseline gap-2">
+                <span class="text-3xl font-black text-cyan-400">{{ comp_profile.summary.overall_score }}%</span>
+                <span class="text-xs text-emerald-400 font-medium">{{ comp_profile.summary.achieved }} kỹ năng đạt</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Badges Showcase Section -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-md">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-award text-pink-400"></i>
+                    <span>Huy hiệu Thành tích Số (Digital Badges)</span>
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">Huy hiệu cấp phát dựa trên điểm số thực tế, bài tập lập trình và chuỗi tự học.</p>
+            </div>
+            <a href="{{ url_for('student_bp.badges_view') }}" class="text-xs text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-1 transition">
+                <span>Xem tất cả huy hiệu</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </a>
+        </div>
+
+        {% if badges %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for b in badges %}
+            <div class="bg-slate-800/50 border border-slate-800 p-4 rounded-xl flex items-center gap-3.5 hover:border-slate-700 transition">
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center text-white text-xl shadow-md shrink-0"
+                     style="background: {{ b.color_gradient }};">
+                    <i class="fa-solid {{ b.icon }}"></i>
+                </div>
+                <div>
+                    <h3 class="text-xs font-bold text-white">{{ b.name }}</h3>
+                    <p class="text-[11px] text-slate-400 line-clamp-1 mt-0.5">{{ b.description }}</p>
+                    <p class="text-[10px] text-emerald-400 mt-1 font-mono">
+                        <i class="fa-solid fa-check-circle mr-1"></i>Đạt ngày: {{ b.awarded_at[:10] }}
+                    </p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-6 bg-slate-800/30 rounded-xl border border-dashed border-slate-800">
+            <i class="fa-solid fa-award text-slate-600 text-3xl mb-2"></i>
+            <p class="text-xs text-slate-400">Bạn chưa có huy hiệu nào. Hãy hoàn thành các bài thi, coding và tích lũy chuỗi học tập để mở khóa!</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Portfolio Items (Projects, Certificates, Milestones) -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-md space-y-4">
+        <div class="flex items-center justify-between">
+            <div>
+                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-cubes-stacked text-indigo-400"></i>
+                    <span>Dự án & Thành quả Nổi bật</span>
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">Trưng bày các đồ án môn học, sản phẩm lập trình, chứng chỉ cho nhà tuyển dụng.</p>
+            </div>
+            <button onclick="openAddItemModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow">
+                <i class="fa-solid fa-plus"></i>
+                <span>Thêm mục mới</span>
+            </button>
+        </div>
+
+        {% if portfolio['items'] %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for it in portfolio['items'] %}
+            <div class="bg-slate-800/40 border border-slate-800 rounded-xl p-5 hover:border-slate-700 transition flex flex-col justify-between relative group">
+                {% if it.is_pinned %}
+                <span class="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
+                    <i class="fa-solid fa-thumbtack text-[9px]"></i> Ghim
+                </span>
+                {% endif %}
+
+                <div>
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-cyan-400 border border-slate-700">
+                            {{ it.item_type }}
+                        </span>
+                        <span class="text-[10px] text-slate-500 font-mono">{{ it.created_at[:10] }}</span>
+                    </div>
+
+                    <h3 class="text-sm font-bold text-white group-hover:text-indigo-400 transition">{{ it.title }}</h3>
+                    <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">{{ it.description }}</p>
+
+                    <!-- Skills -->
+                    {% if it.skills %}
+                    <div class="flex flex-wrap gap-1.5 mt-3">
+                        {% for s in it.skills %}
+                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+                            {{ s }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between">
+                    {% if it.link_url %}
+                    <a href="{{ it.link_url }}" target="_blank" class="text-xs text-indigo-400 hover:text-indigo-300 font-semibold flex items-center gap-1 transition">
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                        <span>Xem liên kết</span>
+                    </a>
+                    {% else %}
+                    <span></span>
+                    {% endif %}
+
+                    <form action="{{ url_for('student_bp.delete_portfolio_item_endpoint', item_id=it.id) }}" method="POST" onsubmit="return confirm('Bạn có chắc muốn xóa mục này khỏi Portfolio?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="text-slate-500 hover:text-rose-400 text-xs p-1 transition" title="Xóa">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-10 bg-slate-800/30 rounded-xl border border-dashed border-slate-800">
+            <i class="fa-solid fa-folder-open text-slate-600 text-4xl mb-3"></i>
+            <h4 class="text-sm font-bold text-white mb-1">Chưa có mục nào trong Portfolio</h4>
+            <p class="text-xs text-slate-400 max-w-md mx-auto mb-4">Hãy thêm các đồ án môn học, sản phẩm lập trình, bài nghiên cứu hoặc chứng chỉ để hoàn thiện hồ sơ tuyển dụng của bạn!</p>
+            <button onclick="openAddItemModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">
+                <i class="fa-solid fa-plus mr-1"></i> Thêm mục đầu tiên
+            </button>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal Edit Profile -->
+<div id="editProfileModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+        <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-id-card text-indigo-400"></i>
+                <span>Chỉnh sửa Hồ sơ Portfolio</span>
+            </h3>
+            <button onclick="closeEditProfileModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form action="{{ url_for('student_bp.update_portfolio_profile_endpoint') }}" method="POST" class="p-5 space-y-4">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Tiêu đề nghề nghiệp / Châm ngôn</label>
+                <input type="text" name="headline" value="{{ portfolio.headline or '' }}" placeholder="VD: Sinh viên Kỹ thuật Phần mềm | Fullstack Developer"
+                       class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none" required>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Giới thiệu bản thân (Bio)</label>
+                <textarea name="bio" rows="3" placeholder="Đam mê phát triển ứng dụng web, có nền tảng về Python, JavaScript và kiến trúc cơ sở dữ liệu..."
+                          class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none">{{ portfolio.bio or '' }}</textarea>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">GitHub URL</label>
+                    <input type="url" name="github" value="{{ portfolio.social_links.github or '' }}" placeholder="https://github.com/..."
+                           class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">LinkedIn URL</label>
+                    <input type="url" name="linkedin" value="{{ portfolio.social_links.linkedin or '' }}" placeholder="https://linkedin.com/in/..."
+                           class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Website / Blog cá nhân</label>
+                <input type="url" name="website" value="{{ portfolio.social_links.website or '' }}" placeholder="https://mywebsite.dev"
+                       class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            </div>
+            <div class="flex items-center gap-2 pt-2">
+                <input type="checkbox" id="is_public" name="is_public" value="1" {% if portfolio.is_public == 1 %}checked{% endif %}
+                       class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 bg-slate-800 border-slate-700">
+                <label for="is_public" class="text-xs text-slate-300 font-medium cursor-pointer">
+                    Cho phép hiển thị công khai hồ sơ cho Nhà tuyển dụng xem
+                </label>
+            </div>
+            <div class="pt-4 border-t border-slate-800 flex justify-end gap-2">
+                <button type="button" onclick="closeEditProfileModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Hủy</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Lưu thay đổi</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Add Item -->
+<div id="addItemModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+        <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-plus-circle text-indigo-400"></i>
+                <span>Thêm Dự án / Minh chứng mới</span>
+            </h3>
+            <button onclick="closeAddItemModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form action="{{ url_for('student_bp.add_portfolio_item_endpoint') }}" method="POST" class="p-5 space-y-4">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Loại mục</label>
+                    <select name="item_type" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <option value="project">Đồ án / Dự án</option>
+                        <option value="certificate">Chứng chỉ & Khóa học</option>
+                        <option value="research">Nghiên cứu / Bài viết</option>
+                        <option value="activity">Hoạt động & Giải thưởng</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Ghim lên đầu</label>
+                    <div class="flex items-center h-[38px] px-3 bg-slate-800 border border-slate-700 rounded-xl">
+                        <input type="checkbox" id="is_pinned" name="is_pinned" value="1" class="w-4 h-4 rounded text-indigo-600 bg-slate-700 border-slate-600">
+                        <label for="is_pinned" class="text-xs text-slate-300 ml-2 cursor-pointer">Ưu tiên ghim</label>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Tiêu đề</label>
+                <input type="text" name="title" placeholder="VD: Hệ thống Quản lý Thư viện thông minh"
+                       class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none" required>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Mô tả tóm tắt</label>
+                <textarea name="description" rows="3" placeholder="Mô tả công nghệ sử dụng, kiến trúc, kết quả đạt được..."
+                          class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none" required></textarea>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Đường dẫn liên kết (Link Demo / GitHub / PDF)</label>
+                <input type="url" name="link_url" placeholder="https://github.com/..."
+                       class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Kỹ năng liên quan (phân tách bằng dấu phẩy)</label>
+                <input type="text" name="skills" placeholder="Python, FastAPI, Docker, PostgreSQL"
+                       class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            </div>
+            <div class="pt-4 border-t border-slate-800 flex justify-end gap-2">
+                <button type="button" onclick="closeAddItemModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Hủy</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Thêm vào Portfolio</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openEditProfileModal() { document.getElementById('editProfileModal').classList.remove('hidden'); }
+    function closeEditProfileModal() { document.getElementById('editProfileModal').classList.add('hidden'); }
+    function openAddItemModal() { document.getElementById('addItemModal').classList.remove('hidden'); }
+    function closeAddItemModal() { document.getElementById('addItemModal').classList.add('hidden'); }
+
+    function copyPublicLink() {
+        const publicUrl = window.location.origin + '/portfolio/{{ user.id }}';
+        navigator.clipboard.writeText(publicUrl).then(() => {
+            alert('Đã sao chép link công khai Portfolio vào bộ nhớ tạm:\n' + publicUrl);
+        }).catch(() => {
+            prompt('Sao chép link này:', publicUrl);
+        });
+    }
+</script>
+{% endblock %}

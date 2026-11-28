@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}Quản lý Chuẩn Năng lực - Admin - LMS Smart Learning{% endblock %}
+{% block header_title %}Quản lý Khung Chuẩn Năng lực (Competency Framework){% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header Banner -->
+    <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-semibold mb-2">
+                    <i class="fa-solid fa-compass-drafting"></i>
+                    <span>University Competency Management</span>
+                </div>
+                <h1 class="text-2xl font-black text-white tracking-tight">Khung Chuẩn Năng lực & CĐR</h1>
+                <p class="text-slate-400 text-sm mt-1">Định nghĩa chuẩn đầu ra, phân loại kỹ năng và ánh xạ tới các môn học, bài tập thực tế.</p>
+            </div>
+
+            <button onclick="openCreateCompModal()" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition flex items-center gap-2 shadow-lg shadow-cyan-600/30">
+                <i class="fa-solid fa-plus"></i>
+                <span>Thêm Chuẩn Năng lực</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-5 hover:border-slate-700 transition">
+            <div class="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+                <span>Tổng Chuẩn Năng lực</span>
+                <i class="fa-solid fa-layer-group text-cyan-400"></i>
+            </div>
+            <div class="flex items-baseline gap-2">
+                <span class="text-3xl font-black text-white">{{ stats.total }}</span>
+                <span class="text-xs text-slate-400">chuẩn CĐR</span>
+            </div>
+        </div>
+
+        <div class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-5 hover:border-slate-700 transition">
+            <div class="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+                <span>Chuyên môn CNTT</span>
+                <i class="fa-solid fa-code text-indigo-400"></i>
+            </div>
+            <div class="flex items-baseline gap-2">
+                <span class="text-3xl font-black text-indigo-400">{{ stats.cntt }}</span>
+                <span class="text-xs text-slate-400">kỹ năng kỹ thuật</span>
+            </div>
+        </div>
+
+        <div class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-5 hover:border-slate-700 transition">
+            <div class="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+                <span>Kỹ năng Chung / Mềm</span>
+                <i class="fa-solid fa-comments text-amber-400"></i>
+            </div>
+            <div class="flex items-baseline gap-2">
+                <span class="text-3xl font-black text-amber-400">{{ stats.general }}</span>
+                <span class="text-xs text-slate-400">kỹ năng bổ trợ</span>
+            </div>
+        </div>
+
+        <div class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-5 hover:border-slate-700 transition">
+            <div class="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+                <span>Ánh xạ Môn học (Mappings)</span>
+                <i class="fa-solid fa-link text-emerald-400"></i>
+            </div>
+            <div class="flex items-baseline gap-2">
+                <span class="text-3xl font-black text-emerald-400">{{ stats.mappings_count }}</span>
+                <span class="text-xs text-slate-400">liên kết môn</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Competencies Table -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-md overflow-hidden">
+        <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-list-check text-cyan-400"></i>
+                <span>Danh mục Chuẩn Năng lực Hiện hành</span>
+            </h2>
+            <span class="text-xs text-slate-400">{{ competencies | length }} bản ghi</span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-slate-800 text-[11px] font-bold text-slate-400 uppercase tracking-wider bg-slate-950/40">
+                        <th class="py-3 px-4">Mã CĐR</th>
+                        <th class="py-3 px-4">Tên Năng lực</th>
+                        <th class="py-3 px-4">Phân loại</th>
+                        <th class="py-3 px-4">Cấp độ tối đa</th>
+                        <th class="py-3 px-4">Tiêu chí đánh giá</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60 text-xs">
+                    {% for c in competencies %}
+                    <tr class="hover:bg-slate-800/30 transition">
+                        <td class="py-3 px-4 font-mono font-bold text-cyan-400">{{ c.code }}</td>
+                        <td class="py-3 px-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-cyan-400 text-xs">
+                                    <i class="fa-solid {{ c.icon }}"></i>
+                                </div>
+                                <div>
+                                    <span class="font-bold text-white">{{ c.name }}</span>
+                                    <p class="text-[11px] text-slate-400 line-clamp-1">{{ c.description }}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold {% if c.category == 'CNTT' %}bg-indigo-500/15 text-indigo-300 border border-indigo-500/30{% else %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% endif %}">
+                                {{ c.category }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 font-mono text-slate-300">{{ c.max_level }} mức</td>
+                        <td class="py-3 px-4 text-slate-300 max-w-xs truncate" title="{{ c.criteria }}">
+                            {{ c.criteria or 'Đang cập nhật' }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Create Competency -->
+<div id="createCompModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+        <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-plus-circle text-cyan-400"></i>
+                <span>Thêm Chuẩn Năng lực Mới</span>
+            </h3>
+            <button onclick="closeCreateCompModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <form action="{{ url_for('admin_bp.admin_create_competency') }}" method="POST" class="p-5 space-y-4">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Mã Năng lực (Code)</label>
+                    <input type="text" name="code" placeholder="VD: COMP_CLOUD_DEVOPS" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:outline-none" required>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Phân loại</label>
+                    <select name="category" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:outline-none">
+                        <option value="CNTT">CNTT & Kỹ thuật</option>
+                        <option value="Kỹ năng chung">Kỹ năng chung / Mềm</option>
+                        <option value="Ngoại ngữ">Ngoại ngữ</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Tên Chuẩn Năng lực</label>
+                <input type="text" name="name" placeholder="VD: Điện toán Đám mây & CI/CD" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:outline-none" required>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Mô tả tóm tắt</label>
+                <textarea name="description" rows="2" placeholder="Khả năng triển khai ứng dụng trên cloud, xây dựng pipeline tự động hóa..." class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:outline-none"></textarea>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Cấp độ tối đa</label>
+                    <input type="number" name="max_level" value="5" min="1" max="10" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Biểu tượng FontAwesome</label>
+                    <input type="text" name="icon" value="fa-cloud" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:outline-none">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Tiêu chí đánh giá / Chuẩn đầu ra</label>
+                <textarea name="criteria" rows="2" placeholder="Biết cấu hình Docker, triển khai container, giám sát hệ thống..." class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-cyan-500 focus:outline-none"></textarea>
+            </div>
+
+            <div class="pt-4 border-t border-slate-800 flex justify-end gap-2">
+                <button type="button" onclick="closeCreateCompModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Hủy</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold">Tạo Chuẩn Năng lực</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openCreateCompModal() { document.getElementById('createCompModal').classList.remove('hidden'); }
+    function closeCreateCompModal() { document.getElementById('createCompModal').classList.add('hidden'); }
+</script>
+{% endblock %}

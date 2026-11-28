@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Đang chuyển hướng LTI 1.3...</title>
+</head>
+<body onload="document.getElementById('ltiLaunchForm').submit()">
+    <p>Đang khởi chạy công cụ LTI 1.3 ({{ tool.name }})...</p>
+    <form id="ltiLaunchForm" method="POST" action="{{ tool.target_link_uri }}">
+        <input type="hidden" name="id_token" value="{{ id_token }}">
+        <noscript><button type="submit">Nhấn vào đây để tiếp tục</button></noscript>
+    </form>
+</body>
+</html>

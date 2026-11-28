@@ -1,0 +1,20 @@
+{
+  "name": "University LMS - Smart Learning Ecosystem",
+  "short_name": "UNI LMS",
+  "description": "Hệ thống Quản lý Học tập Đại học - Học tập thích ứng, thi trực tuyến và hồ sơ năng lực số",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#7c3aed",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/static/icons/lms-icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

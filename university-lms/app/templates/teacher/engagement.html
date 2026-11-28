@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Tiến độ Học liệu & Điểm danh - {{ course.name }}{% endblock %}
+{% block header_title %}Theo dõi Hoàn thành Bài học & Điểm danh Trực tuyến{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <span class="px-2.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-xs font-bold">{{ course.code }}</span>
+            <h1 class="text-xl font-bold text-slate-900 mt-1">{{ course.name }} - Tiến độ & Điểm danh</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Theo dõi % xem video / H5P và lịch sử điểm danh buổi học Jitsi / BigBlueButton</p>
+        </div>
+    </div>
+
+    <!-- Create Live Session Form -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <h2 class="text-base font-bold text-slate-900">Tạo Buổi học Trực tuyến mới (Jitsi / BigBlueButton)</h2>
+        <form method="POST" action="{{ url_for('teacher_bp.create_live_session_endpoint', course_id=course.id) }}" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="title" required placeholder="Buổi 1: Hướng dẫn thực hành" class="px-3 py-2 border border-slate-200 rounded-xl bg-slate-50">
+            <select name="provider" class="px-3 py-2 border border-slate-200 rounded-xl bg-slate-50">
+                <option value="jitsi">Jitsi Meet</option>
+                <option value="bigbluebutton">BigBlueButton</option>
+            </select>
+            <input type="text" name="scheduled_at" required value="2026-12-01 19:00" placeholder="YYYY-MM-DD HH:MM" class="px-3 py-2 border border-slate-200 rounded-xl bg-slate-50">
+            <button type="submit" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl">Tạo phòng & Điểm danh</button>
+        </form>
+    </div>
+
+    <!-- Live Sessions Attendance Summary -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+        <h2 class="text-base font-bold text-slate-900">Các buổi học trực tuyến</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            {% for sess in report.sessions %}
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between">
+                <div>
+                    <div class="font-bold text-slate-900">{{ sess.title }} <span class="uppercase text-indigo-600">[{{ sess.provider }}]</span></div>
+                    <div class="text-slate-500 font-mono mt-0.5">{{ sess.scheduled_at }} • {{ sess.meeting_url }}</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 font-bold">
+                    {{ sess.attendance_count }}/{{ sess.enrolled_count }} có mặt
+                </span>
+            </div>
+            {% else %}
+            <p class="text-slate-400">Chưa có buổi học trực tuyến nào.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Student Completion & Attendance Table -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100">
+            <h2 class="text-base font-bold text-slate-900">Báo cáo Hoàn thành & Điểm danh theo Sinh viên</h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase font-bold">
+                    <tr>
+                        <th class="py-3 px-4">Mã SV</th>
+                        <th class="py-3 px-4">Sinh viên</th>
+                        <th class="py-3 px-4">Tiến độ học liệu TB</th>
+                        <th class="py-3 px-4">Bài học hoàn thành</th>
+                        <th class="py-3 px-4">Buổi học có mặt</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for stu in report.student_summaries %}
+                    <tr>
+                        <td class="py-3 px-4 font-mono">{{ stu.student_code }}</td>
+                        <td class="py-3 px-4 font-semibold text-slate-900">{{ stu.full_name }}</td>
+                        <td class="py-3 px-4 font-bold text-indigo-600">{{ stu.avg_progress_pct }}%</td>
+                        <td class="py-3 px-4">{{ stu.completed_materials }}/{{ stu.total_materials }}</td>
+                        <td class="py-3 px-4 font-bold text-emerald-600">{{ stu.attended_sessions }}/{{ stu.total_sessions }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

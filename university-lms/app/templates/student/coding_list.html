@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Lập trình trực tuyến - LMS Smart Learning{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold mb-2">
+                    <i class="fa-solid fa-code"></i>
+                    <span>Online Coding Platform</span>
+                </div>
+                <h1 class="text-2xl font-black text-white tracking-tight">Bài tập Lập trình Trực tuyến</h1>
+                <p class="text-slate-400 text-sm mt-1">Luyện tập viết mã, kiểm thử tự động với bộ test cases và chấm điểm thời gian thực</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Problems Grid -->
+    <div class="space-y-4">
+        {% if not problems %}
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center text-slate-500 text-xs">
+            <i class="fa-solid fa-laptop-code text-4xl mb-3 text-slate-600"></i>
+            <p>Hiện chưa có bài tập lập trình nào được giao cho các lớp học phần bạn đang học.</p>
+        </div>
+        {% else %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for p in problems %}
+            <div class="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-6 shadow-xl flex flex-col justify-between transition group">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
+                            {{ p.course_code }}
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded 
+                                {% if p.difficulty == 'EASY' %}bg-emerald-500/10 text-emerald-400 border border-emerald-500/20
+                                {% elif p.difficulty == 'HARD' %}bg-rose-500/10 text-rose-400 border border-rose-500/20
+                                {% else %}bg-indigo-500/10 text-indigo-400 border border-indigo-500/20{% endif %}">
+                                {{ p.difficulty }}
+                            </span>
+                            {% if p.best_score is not none %}
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded {% if p.best_score >= 8 %}bg-emerald-500 text-white{% else %}bg-amber-500/20 text-amber-300{% endif %}">
+                                Điểm cao nhất: {{ p.best_score }}/10
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <h3 class="text-base font-bold text-white mb-2 group-hover:text-emerald-400 transition">{{ p.title }}</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed line-clamp-3 mb-4">{{ p.description }}</p>
+                </div>
+
+                <div class="pt-4 border-t border-slate-800 flex items-center justify-between">
+                    <span class="text-[11px] text-slate-500">
+                        <i class="fa-brands fa-python mr-1"></i> Python 3 • {{ p.time_limit_seconds }}s
+                    </span>
+                    <a href="{{ url_for('student_bp.coding_workspace', problem_id=p.id) }}"
+                       class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-md">
+                        <span>Làm bài ngay</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

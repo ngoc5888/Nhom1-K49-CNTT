@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}Diễn đàn Thảo luận - {{ course.name }} - LMS Smart Learning{% endblock %}
+{% block header_title %}Diễn đàn Thảo luận Lớp học phần{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header Banner -->
+    <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-semibold mb-2">
+                    <i class="fa-solid fa-comments"></i>
+                    <span>Course Community & Q&A</span>
+                </div>
+                <h1 class="text-2xl font-black text-white tracking-tight">{{ course.code }} - {{ course.name }}</h1>
+                <p class="text-slate-400 text-sm mt-1">Không gian trao đổi học thuật, giải đáp thắc mắc bài tập và chia sẻ tài liệu giữa giảng viên và sinh viên.</p>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <a href="{{ url_for('common_bp.course_groups_view', course_id=course.id) }}" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition border border-slate-700 flex items-center gap-2">
+                    <i class="fa-solid fa-people-group text-teal-400"></i>
+                    <span>Không gian Nhóm</span>
+                </a>
+                <button onclick="openNewTopicModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition flex items-center gap-2 shadow-lg shadow-indigo-600/30">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Tạo chủ đề thảo luận</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search & Filter Bar -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+        <form method="GET" action="{{ url_for('common_bp.course_discussions_view', course_id=course.id) }}" class="flex-1 flex items-center gap-2 max-w-md">
+            <div class="relative w-full">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-500"></i>
+                <input type="text" name="q" value="{{ search_query or '' }}" placeholder="Tìm kiếm câu hỏi, từ khóa thảo luận..."
+                       class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl pl-9 pr-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            </div>
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold transition">Tìm</button>
+        </form>
+
+        <div class="text-slate-400 font-mono text-[11px]">
+            Tổng số: <strong class="text-white">{{ discussions | length }}</strong> chủ đề thảo luận
+        </div>
+    </div>
+
+    <!-- Discussions List -->
+    <div class="space-y-3">
+        {% if discussions %}
+            {% for d in discussions %}
+            <div class="bg-slate-900 border {% if d.is_pinned %}border-amber-500/40 bg-gradient-to-r from-amber-950/10 via-slate-900 to-slate-900{% else %}border-slate-800/80{% endif %} rounded-2xl p-5 hover:border-slate-700 transition relative group shadow-sm">
+                <div class="flex items-start justify-between gap-4">
+                    <div class="flex items-start gap-4">
+                        <div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200 font-black text-sm shrink-0">
+                            {{ d.author_name[:1] }}
+                        </div>
+
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                {% if d.is_pinned %}
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
+                                    <i class="fa-solid fa-thumbtack text-[9px]"></i> Ghim
+                                </span>
+                                {% endif %}
+
+                                <a href="{{ url_for('common_bp.discussion_detail_view', discussion_id=d.id) }}" class="text-sm font-bold text-white group-hover:text-indigo-400 transition">
+                                    {{ d.title }}
+                                </a>
+
+                                {% if d.has_accepted_answer %}
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                                    <i class="fa-solid fa-circle-check text-[9px]"></i> Đã giải đáp
+                                </span>
+                                {% endif %}
+                            </div>
+
+                            <p class="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed">{{ d.content }}</p>
+
+                            <!-- Author info & Tags -->
+                            <div class="flex items-center gap-3 mt-3 text-[11px] text-slate-500 flex-wrap">
+                                <span class="text-slate-300 font-semibold">{{ d.author_name }}</span>
+                                <span class="px-1.5 py-0.2 rounded text-[10px] {% if d.author_role == 'teacher' %}bg-purple-500/20 text-purple-300{% elif d.author_role == 'admin' %}bg-emerald-500/20 text-emerald-300{% else %}bg-slate-800 text-slate-400{% endif %}">
+                                    {{ 'Giảng viên' if d.author_role == 'teacher' else ('Admin' if d.author_role == 'admin' else 'Sinh viên') }}
+                                </span>
+                                <span>•</span>
+                                <span>{{ d.created_at[:16] }}</span>
+
+                                {% if d.tags %}
+                                <span>•</span>
+                                <div class="flex items-center gap-1">
+                                    {% for t in d.tags %}
+                                    <span class="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 text-[10px]">#{{ t }}</span>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Metrics Badges -->
+                    <div class="flex items-center gap-4 shrink-0 text-xs">
+                        <div class="text-center px-3 py-1.5 rounded-xl bg-slate-800/60 border border-slate-800">
+                            <span class="block font-black text-slate-200 text-sm">{{ d.comment_count }}</span>
+                            <span class="text-[10px] text-slate-500">phản hồi</span>
+                        </div>
+                        <div class="text-center px-3 py-1.5 rounded-xl bg-slate-800/60 border border-slate-800">
+                            <span class="block font-black text-slate-400 text-sm">{{ d.view_count }}</span>
+                            <span class="text-[10px] text-slate-500">lượt xem</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-16 text-center">
+            <i class="fa-solid fa-comments text-slate-600 text-4xl mb-3"></i>
+            <h4 class="text-sm font-bold text-white mb-1">Chưa có chủ đề thảo luận nào</h4>
+            <p class="text-xs text-slate-400 max-w-sm mx-auto mb-4">Hãy là người đầu tiên đặt câu hỏi hoặc chia sẻ tài liệu cho lớp học phần này!</p>
+            <button onclick="openNewTopicModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">
+                <i class="fa-solid fa-plus mr-1"></i> Tạo chủ đề đầu tiên
+            </button>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal Create Topic -->
+<div id="newTopicModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+        <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-pen-to-square text-indigo-400"></i>
+                <span>Tạo Chủ đề Thảo luận Mới</span>
+            </h3>
+            <button onclick="closeNewTopicModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form action="{{ url_for('common_bp.create_discussion_endpoint', course_id=course.id) }}" method="POST" class="p-5 space-y-4">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Tiêu đề chủ đề / Câu hỏi</label>
+                <input type="text" name="title" placeholder="VD: Thắc mắc về mô hình MVC trong bài tập tuần 3..." class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none" required>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Nội dung chi tiết</label>
+                <textarea name="content" rows="4" placeholder="Mô tả cụ thể câu hỏi, lỗi gặp phải hoặc tài liệu cần chia sẻ..." class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none" required></textarea>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Thẻ chủ đề (cách nhau bằng dấu phẩy)</label>
+                <input type="text" name="tags" placeholder="MVC, Database, Python, Bài tập lớn" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            </div>
+
+            {% if user.role in ['teacher', 'admin'] %}
+            <div class="flex items-center gap-2 pt-2">
+                <input type="checkbox" id="is_pinned" name="is_pinned" value="1" class="w-4 h-4 rounded text-indigo-600 bg-slate-800 border-slate-700">
+                <label for="is_pinned" class="text-xs text-slate-300 font-medium cursor-pointer">
+                    Ghim chủ đề lên đầu trang (Thông báo quan trọng của giảng viên)
+                </label>
+            </div>
+            {% endif %}
+
+            <div class="pt-4 border-t border-slate-800 flex justify-end gap-2">
+                <button type="button" onclick="closeNewTopicModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Hủy</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Đăng chủ đề</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openNewTopicModal() { document.getElementById('newTopicModal').classList.remove('hidden'); }
+    function closeNewTopicModal() { document.getElementById('newTopicModal').classList.add('hidden'); }
+</script>
+{% endblock %}

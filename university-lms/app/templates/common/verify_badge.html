@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Xác minh Huy hiệu Open Badges 3.0{% endblock %}
+{% block header_title %}Xác minh Huy hiệu Số (Open Badges 3.0){% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6">
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-3">
+            <div>
+                <span class="px-3 py-1 rounded-full text-xs font-bold {{ 'bg-emerald-100 text-emerald-700' if result.valid else 'bg-rose-100 text-rose-700' }}">
+                    <i class="fa-solid {{ 'fa-shield-check' if result.valid else 'fa-triangle-exclamation' }} mr-1"></i>
+                    {{ 'CHỨNG CHỈ HỢP LỆ (RS256 VERIFIED)' if result.valid else 'CHỮ KÝ KHÔNG HỢP LỆ' }}
+                </span>
+                <h1 class="text-xl font-bold text-slate-900 mt-2">{{ vc.credentialSubject.achievement.name }}</h1>
+                <p class="text-xs text-slate-500 mt-0.5">{{ vc.credentialSubject.achievement.description }}</p>
+            </div>
+            <a href="{{ url_for('common_bp.interop_export_open_badges_30', student_badge_id=student_badge_id) }}" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
+                <i class="fa-solid fa-code mr-1"></i> Tải JSON Open Badges 3.0
+            </a>
+        </div>
+
+        <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <div>
+                <dt class="text-slate-500 font-semibold">Chuẩn chứng chỉ</dt>
+                <dd class="text-slate-900 font-bold mt-0.5">{{ result.standard or 'Open Badges 3.0 / W3C VC' }}</dd>
+            </div>
+            <div>
+                <dt class="text-slate-500 font-semibold">Người nhận</dt>
+                <dd class="text-slate-900 font-bold mt-0.5">{{ result.recipient }}</dd>
+            </div>
+            <div>
+                <dt class="text-slate-500 font-semibold">Đơn vị cấp phát</dt>
+                <dd class="text-slate-900 font-bold mt-0.5">{{ vc.issuer.name }}</dd>
+            </div>
+            <div>
+                <dt class="text-slate-500 font-semibold">Ngày cấp (Valid From)</dt>
+                <dd class="text-slate-900 font-mono mt-0.5">{{ vc.validFrom }}</dd>
+            </div>
+        </dl>
+
+        <div class="text-xs text-slate-500 font-mono break-all bg-slate-900 text-slate-200 p-4 rounded-xl">
+            <div class="text-emerald-400 font-bold mb-1">RS256 Proof Verification Endpoint:</div>
+            <div>{{ vc.proof.verificationMethod }}</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

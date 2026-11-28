@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Cấu hình Rubric Đánh giá - LMS Smart Learning{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-slate-900 via-amber-950 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-semibold mb-2">
+                    <i class="fa-solid fa-square-poll-vertical"></i>
+                    <span>Rubric Assessment Criteria</span>
+                </div>
+                <h1 class="text-2xl font-black text-white tracking-tight">Rubric Đánh giá: {{ assignment.title }}</h1>
+                <p class="text-slate-400 text-sm mt-1">Học phần: {{ assignment.course_code }} - {{ assignment.course_name }} | Điểm tối đa: {{ assignment.max_points }} điểm</p>
+            </div>
+
+            <a href="{{ url_for('teacher_bp.assignments') }}" 
+               class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition border border-slate-700">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Quay lại danh sách bài tập
+            </a>
+        </div>
+    </div>
+
+    <!-- Rubric Form -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-6">
+            <div>
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-amber-400"></i>
+                    <span>Thiết lập bộ tiêu chí chấm điểm chi tiết</span>
+                </h3>
+                <p class="text-slate-400 text-xs mt-0.5">Tổng trọng số các tiêu chí phải đạt 100% để tính toán điểm số chính xác</p>
+            </div>
+            {% if rubric %}
+            <span class="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold">
+                <i class="fa-solid fa-check mr-1"></i> Đã kích hoạt Rubric
+            </span>
+            {% endif %}
+        </div>
+
+        <form method="POST" action="{{ url_for('teacher_bp.save_rubric_endpoint', assignment_id=assignment.id) }}" class="space-y-6">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Tên bộ Rubric</label>
+                    <input type="text" name="title" value="{{ rubric.title if rubric else 'Rubric Đánh giá Chuẩn ' ~ assignment.title }}" required
+                           class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Ghi chú hướng dẫn chấm</label>
+                    <input type="text" name="description" value="{{ rubric.description if rubric else 'Đánh giá tính độc lập, chất lượng kỹ thuật và báo cáo.' }}"
+                           class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                </div>
+            </div>
+
+            <!-- Criteria Rows -->
+            <div class="space-y-4">
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Danh sách các tiêu chí đánh giá</label>
+                
+                {% set default_crits = [
+                    {'name': 'Độ chính xác & Đáp ứng yêu cầu bài toán', 'weight': 40, 'max': 10},
+                    {'name': 'Cấu trúc mã nguồn, Kiến trúc & Hiệu năng', 'weight': 30, 'max': 10},
+                    {'name': 'Báo cáo kỹ thuật, Tài liệu hóa & Trình bày', 'weight': 30, 'max': 10}
+                ] %}
+
+                {% set crits = rubric.criteria if rubric and rubric.criteria else default_crits %}
+
+                {% for c in crits %}
+                <div class="bg-slate-800/50 border border-slate-800 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="flex-1">
+                        <label class="block text-[11px] text-slate-400 font-semibold mb-1">Tiêu chí #{{ loop.index }}</label>
+                        <input type="text" name="criterion_name[]" value="{{ c.criterion_name if c.criterion_name is defined else c.name }}" required
+                               class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-3 py-2 text-xs">
+                    </div>
+                    <div class="w-32">
+                        <label class="block text-[11px] text-slate-400 font-semibold mb-1">Trọng số (%)</label>
+                        <input type="number" name="weight_pct[]" value="{{ c.weight_pct if c.weight_pct is defined else c.weight }}" min="5" max="100" required
+                               class="w-full bg-slate-900 border border-slate-700 text-amber-400 font-bold rounded-lg px-3 py-2 text-xs text-center">
+                    </div>
+                    <div class="w-32">
+                        <label class="block text-[11px] text-slate-400 font-semibold mb-1">Điểm tối đa</label>
+                        <input type="number" name="max_points[]" value="{{ c.max_points if c.max_points is defined else c.max }}" min="1" max="100" required
+                               class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-3 py-2 text-xs text-center">
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="flex items-center justify-between pt-4 border-t border-slate-800">
+                <span class="text-xs text-slate-400">
+                    <i class="fa-solid fa-calculator text-amber-400 mr-1"></i> Điểm tổng kết bài làm sẽ được tính tự động theo công thức bình quân gia quyền.
+                </span>
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition shadow-lg shadow-amber-600/30">
+                    Lưu bộ tiêu chí Rubric
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
